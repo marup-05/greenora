@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
+import { Navbar } from "@/components/layout/navbar";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -18,6 +19,10 @@ export const metadata: Metadata = {
     template: "%s | Greenora",
   },
   description: "Greenora — smart grocery marketplace.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -25,7 +30,8 @@ export default function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" className={cn("font-sans", inter.variable)}>
-      <body>
+      <body className="min-h-screen bg-background text-foreground antialiased">
+        <Navbar />
         {children}
         <Toaster position="top-right" richColors closeButton />
       </body>
