@@ -1,30 +1,34 @@
 # Greenora – Smart Grocery Marketplace: Requirements Specification
 
-**Document Status:** Draft for Approval  
+**Document Status:** Finalized & Synchronized with Architecture  
 **Target Timeline:** 96-Hour Delivery Window  
+**Locked Stack:** Next.js (App Router) + TypeScript Client (`client/`) | Separate Express + TypeScript Server (`server/`) | MongoDB Atlas  
+**Related Docs:** [GREENORA_ARCHITECTURE.md](../architecture/GREENORA_ARCHITECTURE.md) | [DATABASE.md](../database/DATABASE.md) | [API.md](../api/API.md) | [WORKFLOWS.md](../workflows/WORKFLOWS.md)  
 **Scope:** Functional, Non-Functional, Challenge, Security, and Submission Requirements
 
 ---
 
 ## 1. Executive Summary & Constraints
 
-**Greenora** is a multi-role smart grocery marketplace supporting **Admin**, **Store Manager**, and **Customer** workflows, featuring protected product details, dual payment processing (COD & SSLCommerz), backend-proxied ImgBB media uploads, MongoDB aggregation-powered analytics, and a Gemini AI assistant grounded in the live product catalogue.
+**Greenora** is a multi-role smart grocery marketplace supporting **`ADMIN`**, **`MANAGER`** (Store Manager / Vendor), and **`CUSTOMER`** workflows, featuring protected product details, multi-store cart with per-store order splitting, dual payment processing (COD & Stripe Checkout), backend-proxied ImgBB media uploads, MongoDB aggregation-powered analytics, and a Gemini AI assistant grounded in the live product catalogue.
 
 ### Delivery Constraint (96-Hour Deadline)
 - All architecture, implementation, testing, and deployment must fit within **96 hours**.
-- Scope must prioritize the critical path (Auth & RBAC → Catalogue, Search/Filter/Pagination & ImgBB → Cart, Checkout & Payments → Dashboards & Aggregations → Gemini AI → UI Polish & Deployment).
-- Over-engineering must be avoided; unresolved architectural decisions (Section 7) must be locked before scaffolding begins.
+- Scope must prioritize the critical path (Auth & RBAC → Catalogue, Search/Filter/Pagination & ImgBB → Multi-Store Cart, Split Checkout & Payments → Dashboards & Aggregations → Gemini AI → UI Polish & Deployment).
+- Over-engineering must be avoided; implementation follows the synchronized architecture, database, API, and workflow specifications.
 
 ---
 
 ## 2. User Roles & Access Control (RBAC)
 
+Canonical system roles are **`CUSTOMER`**, **`MANAGER`** (Store Manager / Vendor), and **`ADMIN`**.
+
 | Role | Access Scope | Core Responsibilities |
 | :--- | :--- | :--- |
 | **Guest (Unauthenticated)** | Public Home, Public Shop, Auth pages | Browse Home & Shop; redirected to Login when accessing Product Details, returning to the intended product after login. |
-| **Customer** | Public pages + Protected Customer routes | View Product Details, manage Cart, Checkout (COD / SSLCommerz), view Orders, cancel eligible Orders, use Gemini AI chatbot. |
-| **Store Manager** | Store Manager dashboard & APIs | Manage assigned Store profile, Products, Inventory/stock levels, and Store Orders. |
-| **Admin** | Admin dashboard & platform APIs | Manage Users, Stores, Categories, Transactions, and view platform-wide dynamic statistics. |
+| **`CUSTOMER`** | Public pages + Protected Customer routes | View Product Details, manage multi-store Cart, Checkout (COD / Stripe), view Orders, cancel `PENDING` Orders, use Gemini AI chatbot. |
+| **`MANAGER`** | Store Manager dashboard & APIs | Manage assigned Store profile, Products, Inventory/stock levels, and Store Orders. |
+| **`ADMIN`** | Admin dashboard & platform APIs | Manage Users, create/promote Managers & assign Stores, manage Categories, Transactions, Orders, and platform-wide dynamic statistics. |
 
 - **RBAC Enforcement:** Role checks must be enforced on both frontend route guards and backend API middleware/handlers.
 
@@ -45,28 +49,28 @@
 #### B. Authentication & Account Management
 1. **Email & Password Authentication:** Registration and login with secure password hashing and validation.
 2. **Google Login:** OAuth login integration for seamless customer onboarding.
-3. **Forgot Password:** Password reset request and recovery flow.
+3. **Forgot Password:** Real email-based password reset workflow (via SMTP/email provider) if feasible within the 96-hour window, with secure expiring reset tokens.
 4. **Role-Based Access Control (RBAC):** Distinct permissions for Admin, Store Manager, and Customer.
 
 #### C. Customer Workflows
-1. **Shopping Cart:** Add, update quantity, remove items, and validate against available inventory.
-2. **Checkout:** Collect delivery details, review order summary, and select payment method.
+1. **Multi-Store Shopping Cart:** Add, update quantity, and remove items across **multiple stores** simultaneously, validating against available inventory.
+2. **Split Checkout:** Collect delivery details, group cart items by store, and split checkout into **per-store orders** (each with its own subtotal, status, and Store Manager scope) linked under a shared checkout/payment reference.
 3. **Payment Methods:**
-   - **Cash on Delivery (COD):** Create order directly with pending/COD payment state.
-   - **SSLCommerz:** Initiate payment session, redirect to gateway, and handle success/fail/cancel/IPN callbacks with server-side validation.
-4. **Orders & Cancellation:** View order history and order details; cancel eligible orders with appropriate stock/status updates.
+   - **Cash on Delivery (COD):** Create per-store orders directly with `pending` status and COD payment state.
+   - **Stripe Checkout:** Create a unified Stripe Checkout Session from the Express backend for the whole checkout group (test mode credentials first), redirect the customer to the Stripe-hosted payment page, and confirm payment **only** through signature-verified server-side webhook events across the split orders. Success and cancel redirects are UX only and must never be trusted as payment confirmation.
+4. **Orders & Cancellation:** View order history and per-store order details; customers may cancel **`pending` orders only** (restoring product stock upon cancellation).
 
 #### D. Store Manager Workflows
-1. **Store Management:** Manage store details/profile and operational status.
+1. **Store Management:** Manage assigned store details/profile and operational status (Store Managers are **created or promoted and assigned to stores by Admin**—no self-registration).
 2. **Product Management:** Create, read, update, and delete/toggle store products with image uploads.
 3. **Inventory Management:** Track and update product stock quantities; reflect out-of-stock/low-stock states.
-4. **Order Management:** View orders belonging to the manager's store and update fulfillment statuses.
+4. **Order Management:** View orders belonging to the manager's assigned store and update fulfillment statuses.
 
 #### E. Admin Workflows
-1. **User Management:** View users, manage roles/account statuses.
-2. **Store Management:** Review, approve, and manage registered stores.
+1. **User & Manager Management:** View users, manage account statuses, and **create or promote Store Managers and assign them to stores**.
+2. **Store Management:** Create, review, approve, and manage stores.
 3. **Category Management:** Create, update, and manage product categories (including category images).
-4. **Transaction Management:** Monitor payment transactions across COD and SSLCommerz.
+4. **Transaction Management:** Monitor payment transactions across COD and Stripe (including multi-store checkout references).
 5. **Admin Dashboard:** View dynamic platform-wide KPIs and analytics.
 
 #### F. Catalogue Discovery
@@ -95,12 +99,13 @@
 
 #### J. Deployment, Security & Submission
 1. **Security:**
-   - All secrets (`MONGODB_URI`, Auth secrets, Google OAuth, SSLCommerz, Gemini API key, ImgBB API key) stored in server environment variables.
+   - All secrets (`MONGODB_URI`, Auth secrets, Google OAuth, Stripe, Gemini API key, ImgBB API key, SMTP credentials) stored strictly in environment variables—**never hardcode secrets** in source code.
+   - Use **Stripe test mode and sandbox/test credentials first** for all third-party integrations (Stripe, Google OAuth, ImgBB, Gemini AI, email reset).
    - Server-side price, discount, and order total calculation (never trust client-submitted totals).
-   - Input sanitization, CORS configuration, and protected API route authorization.
+   - Input sanitization, strict CORS configuration between Next.js client and Express server, and protected API route authorization.
 2. **Deployment:**
-   - Live deployed frontend and backend connected to MongoDB Atlas.
-   - Configured production callback URLs for Google OAuth and SSLCommerz.
+   - Live deployed Next.js App Router client and separate Express + TypeScript server connected to **MongoDB Atlas**.
+   - Configured production redirect URLs for Google OAuth and Stripe Checkout (`success_url`, `cancel_url`), plus a publicly reachable HTTPS Stripe webhook endpoint.
 3. **Submission:**
    - Live application URL, source repository, setup/README documentation, and role demo credentials delivered within the 96-hour deadline.
 
@@ -130,26 +135,27 @@
 
 ## 4. Challenge Evaluation: Better Auth vs. Custom JWT
 
-| Criteria | Better Auth | Custom JWT (Access + Refresh / HTTP-only Cookie) |
-| :--- | :--- | :--- |
-| **Setup Speed (96h)** | Fast if using a supported TypeScript/Next.js + MongoDB adapter; steeper if debugging adapter/ESM quirks in a custom Express setup. | Predictable and explicit; zero magic, full control over Express/Node middleware and Mongoose models. |
-| **Google OAuth** | Built-in provider support out of the box. | Requires manual OAuth2/Passport/Google token verification implementation. |
-| **Forgot Password** | Built-in reset token workflows and hooks. | Requires manual token generation, hashing, expiry storage, and reset endpoint. |
-| **RBAC & Custom Fields** | Supported via plugins/custom user fields (`role`), requires careful session typing. | Trivial: `role` and `storeId` embedded directly in user schema and JWT payload/session lookup. |
-| **Redirect-Back Flow** | Supported via callback/redirect URLs. | Trivial: handled in frontend route guard (`state`/`redirect` query param) + standard login response. |
-| **Debugging Risk** | Higher if version/adapter issues arise under tight deadline. | Low: standard `bcrypt` + `jsonwebtoken` + HTTP-only cookies is easy to trace. |
-| **Architecture Fit** | Best if using **Next.js Full-Stack** or TypeScript backend with native Better Auth adapter. | Best if using **React SPA + separate Express/Node REST API**. |
+Evaluated specifically for the locked architecture: **Next.js App Router + TypeScript (`client/`)** communicating with a **separate Express + TypeScript REST API (`server/`)** backed by **MongoDB Atlas (Mongoose)**.
 
-**Preliminary Assessment:** The final choice depends on the selected application stack (see Section 7, Decision #1). If Next.js full-stack is chosen, **Better Auth** accelerates OAuth and password reset; if a decoupled React + Express API is chosen, **Custom JWT (HTTP-only cookies)** minimizes integration risk within 96 hours.
+| Criteria | Better Auth (`better-auth/node` on Express) | Custom JWT (Access + Refresh in HTTP-Only Cookies) |
+| :--- | :--- | :--- |
+| **Setup & Adapter Fit** | Requires mounting `toNodeHandler(auth)` on Express and using Better Auth's native `mongodb` driver adapter alongside Mongoose. | 100% native to Express + TypeScript + Mongoose; zero adapter mismatch or dual-driver connection management. |
+| **Next.js App Router + Separate Express** | Cross-origin deployments (e.g., Vercel + Render) risk third-party cookie blocking (`SameSite=None`) and SSR `cookies()` forwarding issues unless `/api/auth/*` is proxied through Next.js. | Cleanly pairs with a Next.js `/api/v1/*` rewrite proxy (making cookies same-origin `SameSite=Lax; HttpOnly; Secure`) or explicit Bearer/cookie verification in Next.js middleware + Express. |
+| **Google OAuth** | Built-in provider support, but callback URLs and origin trust (`trustedOrigins`) must be carefully aligned across proxy/express origins. | Explicit OAuth2 / Google ID token verification (`google-auth-library`) on Express; simple user upsert/link by normalized email. |
+| **Forgot Password** | Built-in reset hooks, though email transport still requires custom SMTP/Resend wiring. | Explicit `passwordResetTokens` collection (SHA-256 hashed single-use token + TTL index) + Nodemailer/Resend service. |
+| **RBAC (`CUSTOMER`, `MANAGER`, `ADMIN`) & `storeId`** | Requires custom user field plugins and session type augmentation. | Trivial: `role` and `storeId` live directly on the Mongoose `User` model and JWT payload, checked by Express RBAC middleware. |
+| **96-Hour Debugging Risk** | **Medium–High:** ESM/CJS, adapter version quirks, or cross-origin cookie issues can consume critical hours. | **Low:** Standard `bcryptjs` + `jsonwebtoken` + Zod validation is deterministic and fast to debug. |
+
+**Finalized Decision:** **Custom JWT (short-lived Access Token + rotating Refresh Token in HTTP-only cookies, routed through a Next.js same-origin API proxy)** is selected as the most practical, lowest-risk authentication strategy for the 96-hour deadline. *(Do not implement both Better Auth and Custom JWT.)*
 
 ---
 
 ## 5. Non-Functional Requirements
 
-- **Performance:** Backend pagination and indexed MongoDB fields (`category`, `storeId`, `price`, `createdAt`, text/regex search) to keep Shop queries fast.
-- **Reliability:** Graceful fallback messages if Gemini AI or ImgBB experiences transient timeouts.
-- **Maintainability:** Clean separation of routes, controllers, services, validation schemas, and database models.
-- **Security:** Never expose `.env` files, API keys (ImgBB, Gemini, SSLCommerz, Auth secrets), or internal stack traces in production responses.
+- **Performance:** Backend pagination and indexed MongoDB fields (`categoryId`, `storeId`, `price`, `createdAt`, normalized/text search) to keep Shop queries fast.
+- **Reliability:** Graceful fallback messages if Gemini AI, SMTP, or ImgBB experiences transient timeouts.
+- **Maintainability:** Clean modular separation (`*.routes.ts`, `*.controller.ts`, `*.service.ts`, `*.validation.ts`, `*.model.ts`).
+- **Security:** Never expose `.env` files, API keys (ImgBB, Gemini, Stripe, JWT secrets, SMTP), or internal stack traces in production responses.
 
 ---
 
@@ -157,31 +163,33 @@
 
 | Risk | Impact | Mitigation |
 | :--- | :--- | :--- |
-| **96-Hour Time Crunch** | Incomplete challenge or AI features | Lock tech stack & schemas immediately; build vertical slices; defer Optional items. |
-| **SSLCommerz Callback/IPN Issues** | Failed payment verification in local/prod | Use SSLCommerz Sandbox early; test with deployed backend URL or tunnel; verify transaction server-side via Validation API. |
-| **Multi-Store Cart Complexity** | Ambiguous order splitting & manager views | Decide upfront whether a cart allows items from one store or multiple stores (see Section 7). |
-| **Gemini AI Hallucinations** | Recommending non-existent products | Inject filtered MongoDB catalogue context into the prompt and instruct Gemini to cite only provided product IDs/names. |
-| **ImgBB Upload Latency / Limits** | Slow product creation or failed uploads | Validate file type/size on both client and server (e.g., max 5MB, image MIME types) before proxying to ImgBB. |
-| **Auth Integration Delays** | Blocks protected Product Details & RBAC | Finalize Better Auth vs. Custom JWT in Hour 1 based on chosen stack. |
+| **96-Hour Time Crunch** | Incomplete challenge or AI features | Follow phased build order; use Custom JWT to avoid auth adapter delays; defer Optional items. |
+| **Cross-Origin Cookie / SSR Session Drift** | Protected routes or Express API fail in production | Proxy `/api/v1/*` through Next.js `rewrites` so auth cookies remain first-party (`SameSite=Lax`), and configure strict CORS for direct calls. |
+| **Multi-Store Split Checkout & Stripe** | Payment succeeds while one store order fails or is cancelled | Reserve stock atomically at checkout creation; create one Stripe Checkout Session per checkout group; confirm payment only from signature-verified webhooks; use idempotent payment transitions (see `WORKFLOWS.md`). |
+| **Real Email Reset Setup Delays** | Forgot password blocked by SMTP/provider limits | Wire Nodemailer/Resend with env vars; if sandbox SMTP fails near deadline, surface clear token/dev fallback only in non-production with documented limitation. |
+| **Gemini AI Hallucinations** | Recommending non-existent products | Query live MongoDB `products` first and inject bounded catalogue context into the Gemini prompt; validate cited product IDs server-side. |
+| **ImgBB Upload Latency / Limits** | Slow product creation or failed uploads | Validate file type/size (max 5 MB, image MIME/magic bytes) on client and Express before proxying to ImgBB. |
 
 ---
 
-## 7. Unresolved Decisions (Require Approval Before Proceeding)
+## 7. Locked Decisions & Remaining Confirmations
 
-Please confirm the following before architecture design and project scaffolding:
+### Locked Decisions
+1. **Stack:** Next.js App Router + TypeScript (`client/`), separate Express + TypeScript (`server/`), MongoDB Atlas.
+2. **Authentication:** Custom JWT (Access + Refresh tokens in HTTP-only cookies via Next.js same-origin proxy).
+3. **Canonical Roles:** `CUSTOMER`, `MANAGER` (Store Manager / Vendor), `ADMIN`.
+4. **Multi-Store Cart:** Allowed across multiple stores; checkout splits into per-store child `orders` under one `checkoutGroup`.
+5. **Customer Cancellation:** Allowed for `PENDING` orders only (with stock restoration).
+6. **Manager Onboarding:** Admin creates or promotes managers and assigns stores (no manager self-registration).
+7. **Forgot Password:** Real email reset (SMTP/Resend) within 96h scope.
+8. **Integrations & Secrets:** Stripe test mode / sandbox credentials first; zero hardcoded secrets.
+9. **Online Payment Provider:** Stripe Checkout Sessions created server-side from Express; payment status confirmed only through signature-verified Stripe webhooks. COD remains a separate payment method with no online session.
 
-1. **Application Stack:**
-   - Option A: Decoupled **React (Vite) + Express/Node.js + MongoDB (Mongoose)**
-   - Option B: **Next.js (App Router) + MongoDB**
-2. **Authentication Implementation (Challenge Decision):**
-   - **Better Auth** vs. **Custom JWT** (ideally aligned with Decision #1).
-3. **Multi-Store Cart & Order Behavior:**
-   - Can a Customer add products from **multiple stores** into one checkout (splitting into sub-orders per store), or restrict cart/checkout to **one store at a time**?
-4. **Forgot Password Delivery Mechanism:**
-   - Real email delivery (e.g., Nodemailer/SMTP or Resend) vs. token-based reset flow suitable for demo/sandbox environments?
-5. **Order Cancellation Policy:**
-   - Which order statuses allow Customer cancellation (e.g., `pending` / `processing` only, before `shipped`)?
-6. **Store Manager Onboarding:**
-   - Can users register directly as Store Managers (pending Admin approval), or are Store Managers promoted/created by Admin?
-7. **SSLCommerz & Third-Party Credentials:**
-   - Confirmation that Sandbox credentials for SSLCommerz, Google OAuth, ImgBB, Gemini AI, and MongoDB Atlas are available.
+### Remaining Confirmations / Documented Assumptions
+1. **Delivery Fee Scope (Assumption):** Flat delivery fee per `checkoutGroup` (or per store order) — currently documented as a configurable server-side constant per `checkoutGroup` unless per-store shipping is requested.
+2. **Cancelling a `PENDING` Order Already `PAID` via Stripe (Assumption):** If a customer cancels a `PENDING` order whose `paymentStatus` is `PAID`, `paymentStatus` transitions to `REFUND_PENDING` (or cancellation is restricted to `UNPAID`/`COD` `PENDING` orders). See [WORKFLOWS.md](../workflows/WORKFLOWS.md) for the documented assumption.
+3. **Stripe Charge Currency (Pending):** All documents assume `BDT`. BDT support must be confirmed on the target Stripe account before implementation; if BDT is unavailable, the charge currency and any conversion/rounding rule must be decided and applied consistently to `payments.amount`, item totals and `grandTotal`.
+4. **Admin Refund Endpoint & Partial Refunds (Pending):** Refund lifecycle (`REFUND_PENDING → REFUNDED`) and Stripe refund reconciliation are documented in `WORKFLOWS.md`, but no admin refund API endpoint is specified yet, and no rule exists for partially refunding one store order inside a `PAID` multi-store checkout group.
+
+### Resolved by Payment Provider Migration (Previously Open)
+- **Stripe failure/retry cart policy (resolved):** For `STRIPE` checkouts the cart is cleared only after a verified `PAID` webhook (COD keeps its own clear-on-creation rule in `WORKFLOWS.md` Section 6). On failed, expired or cancelled Stripe payment the cart is retained, the checkout group is cancelled and stock is restored once; retrying starts a **new** checkout group with a **new** Stripe Checkout Session (see `WORKFLOWS.md` Sections 6–7).
