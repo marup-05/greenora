@@ -1,0 +1,40 @@
+import mongoose from "mongoose";
+import { env } from "./env";
+
+type DatabaseStatus = "connected" | "connecting" | "disconnected";
+
+const READY_STATE: Record<number, DatabaseStatus> = {
+  0: "disconnected",
+  1: "connected",
+  2: "connecting",
+  3: "disconnected",
+};
+
+export async function connectDatabase(): Promise<void> {
+  if (!env.mongodbUri) {
+    console.warn("[database] MONGODB_URI is not set; skipping MongoDB connection.");
+    return;
+  }
+
+  try {
+    await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 5000 });
+    console.log("[database] MongoDB connected.");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[database] MongoDB connection failed: ${message}`);
+
+    if (env.nodeEnv === "production") {
+      throw error;
+    }
+  }
+}
+
+export function getDatabaseStatus(): DatabaseStatus {
+  return READY_STATE[mongoose.connection.readyState] ?? "disconnected";
+}
+
+export async function disconnectDatabase(): Promise<void> {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+}
