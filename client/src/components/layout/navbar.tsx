@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -28,18 +29,8 @@ export interface NavbarUser {
 }
 
 export interface NavbarProps {
-  /**
-   * Authenticated user session. Defaults to `null` (Guest state) until
-   * real authentication is integrated.
-   */
   user?: NavbarUser | null;
-  /**
-   * Total cart item count. Ready for shared cart state integration.
-   */
   cartCount?: number;
-  /**
-   * Logout callback wired to real authentication when integrated.
-   */
   onLogout?: () => void | Promise<void>;
 }
 
@@ -58,6 +49,49 @@ const NAV_LINKS = [
 ] as const;
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+function UserAvatar({
+  user,
+  className,
+}: {
+  user: NavbarUser;
+  className?: string;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [user.image]);
+
+  const initials = user.name
+    ? user.name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join("")
+    : "U";
+
+  return (
+    <span
+      className={cn(
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-xs font-semibold text-primary",
+        className,
+      )}
+    >
+      {initials}
+      {user.image && !imageFailed ? (
+        <img
+          src={user.image}
+          alt={`${user.name}'s profile`}
+          referrerPolicy="no-referrer"
+          onError={() => setImageFailed(true)}
+          className="absolute inset-0 size-full rounded-full object-cover"
+        />
+      ) : null}
+    </span>
+  );
+}
 
 export function Navbar({
   user = null,
@@ -97,6 +131,7 @@ export function Navbar({
 
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("mousedown", handleClickOutside);
+
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handleClickOutside);
@@ -116,15 +151,6 @@ export function Navbar({
     }
   };
 
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase())
-        .join("")
-    : "U";
-
   return (
     <motion.header
       initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
@@ -133,7 +159,6 @@ export function Navbar({
       className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-md"
     >
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Brand Logo */}
         <Link
           href="/"
           aria-label="Greenora Home"
@@ -143,13 +168,13 @@ export function Navbar({
           <GreenoraLogo />
         </Link>
 
-        {/* Desktop Primary Navigation */}
         <nav
           aria-label="Primary"
           className="hidden items-center gap-1 md:flex"
         >
           {NAV_LINKS.map((item) => {
             const active = isLinkActive(item.href);
+
             return (
               <motion.div
                 key={item.href}
@@ -164,7 +189,7 @@ export function Navbar({
                     "relative rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "bg-primary-soft text-primary"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {item.label}
@@ -188,7 +213,7 @@ export function Navbar({
                   "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isLinkActive(dashboardTarget.href)
                     ? "bg-primary-soft text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 <LayoutDashboard className="size-4" aria-hidden="true" />
@@ -198,7 +223,6 @@ export function Navbar({
           ) : null}
         </nav>
 
-        {/* Right Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
           {showCart ? (
             <motion.div
@@ -218,11 +242,12 @@ export function Navbar({
                   "h-10 gap-2 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-primary-soft hover:text-primary",
                   isLinkActive("/cart")
                     ? "bg-primary-soft text-primary"
-                    : "text-foreground"
+                    : "text-foreground",
                 )}
               >
                 <ShoppingCart className="size-4.5 shrink-0" aria-hidden="true" />
                 <span>Cart</span>
+
                 <AnimatePresence mode="popLayout" initial={false}>
                   {safeCartCount > 0 ? (
                     <motion.span
@@ -253,7 +278,6 @@ export function Navbar({
             </motion.div>
           ) : null}
 
-          {/* Desktop Auth Controls */}
           <div className="hidden items-center gap-2 md:flex">
             {!user ? (
               <>
@@ -266,12 +290,13 @@ export function Navbar({
                     href="/login"
                     className={cn(
                       buttonVariants({ variant: "ghost", size: "default" }),
-                      "h-10 px-4 text-sm font-medium text-foreground hover:bg-muted"
+                      "h-10 px-4 text-sm font-medium text-foreground hover:bg-muted",
                     )}
                   >
                     Login
                   </Link>
                 </motion.div>
+
                 <motion.div
                   whileHover={prefersReducedMotion ? undefined : { y: -1 }}
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
@@ -281,7 +306,7 @@ export function Navbar({
                     href="/register"
                     className={cn(
                       buttonVariants({ variant: "default", size: "default" }),
-                      "h-10 px-4 text-sm font-medium shadow-xs hover:bg-primary-hover"
+                      "h-10 px-4 text-sm font-medium shadow-xs hover:bg-primary-hover",
                     )}
                   >
                     Register
@@ -299,14 +324,17 @@ export function Navbar({
                   aria-label="Open profile menu"
                   className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background pr-3 pl-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="flex size-7 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
-                    {initials}
-                  </span>
+                  <UserAvatar
+                    user={user}
+                    className="size-7"
+                  />
+
                   <span className="max-w-28 truncate">{user.name}</span>
+
                   <ChevronDown
                     className={cn(
                       "size-4 text-muted-foreground transition-transform duration-150",
-                      profileOpen && "rotate-180"
+                      profileOpen && "rotate-180",
                     )}
                     aria-hidden="true"
                   />
@@ -335,16 +363,20 @@ export function Navbar({
                       transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
                       className="absolute right-0 mt-2 w-60 origin-top-right rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
                     >
-                      <div className="border-b border-border px-3 py-2">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {user.name}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {user.email}
-                        </p>
-                        <span className="mt-1.5 inline-flex rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
-                          {user.role}
-                        </span>
+                      <div className="flex items-center gap-3 border-b border-border px-3 py-3">
+                        <UserAvatar user={user} className="size-10" />
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {user.name}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {user.email}
+                          </p>
+                          <span className="mt-1.5 inline-flex rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
+                            {user.role}
+                          </span>
+                        </div>
                       </div>
 
                       <div className="py-1">
@@ -395,7 +427,6 @@ export function Navbar({
             )}
           </div>
 
-          {/* Mobile Menu Toggle */}
           <motion.button
             type="button"
             whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
@@ -405,7 +436,7 @@ export function Navbar({
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             className={cn(
               buttonVariants({ variant: "ghost", size: "icon" }),
-              "size-10 rounded-lg md:hidden"
+              "size-10 rounded-lg md:hidden",
             )}
           >
             {mobileOpen ? (
@@ -417,7 +448,6 @@ export function Navbar({
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
       <AnimatePresence initial={false}>
         {mobileOpen ? (
           <motion.div
@@ -446,6 +476,7 @@ export function Navbar({
             >
               {NAV_LINKS.map((item) => {
                 const active = isLinkActive(item.href);
+
                 return (
                   <Link
                     key={item.href}
@@ -456,7 +487,7 @@ export function Navbar({
                       "flex h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
                         ? "bg-primary-soft text-primary"
-                        : "text-foreground hover:bg-muted"
+                        : "text-foreground hover:bg-muted",
                     )}
                   >
                     {item.label}
@@ -476,12 +507,13 @@ export function Navbar({
                       "flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isLinkActive(dashboardTarget.href)
                         ? "bg-primary-soft text-primary"
-                        : "text-foreground hover:bg-muted"
+                        : "text-foreground hover:bg-muted",
                     )}
                   >
                     <LayoutDashboard className="size-4" aria-hidden="true" />
                     {dashboardTarget.label}
                   </Link>
+
                   <Link
                     href="/profile"
                     aria-current={isLinkActive("/profile") ? "page" : undefined}
@@ -490,7 +522,7 @@ export function Navbar({
                       "flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isLinkActive("/profile")
                         ? "bg-primary-soft text-primary"
-                        : "text-foreground hover:bg-muted"
+                        : "text-foreground hover:bg-muted",
                     )}
                   >
                     <UserIcon className="size-4" aria-hidden="true" />
@@ -507,17 +539,18 @@ export function Navbar({
                       onClick={() => setMobileOpen(false)}
                       className={cn(
                         buttonVariants({ variant: "outline", size: "default" }),
-                        "h-11 w-full justify-center text-sm font-medium"
+                        "h-11 w-full justify-center text-sm font-medium",
                       )}
                     >
                       Login
                     </Link>
+
                     <Link
                       href="/register"
                       onClick={() => setMobileOpen(false)}
                       className={cn(
                         buttonVariants({ variant: "default", size: "default" }),
-                        "h-11 w-full justify-center text-sm font-medium hover:bg-primary-hover"
+                        "h-11 w-full justify-center text-sm font-medium hover:bg-primary-hover",
                       )}
                     >
                       Register
@@ -525,8 +558,10 @@ export function Navbar({
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between rounded-lg bg-surface px-3 py-2">
-                      <div className="min-w-0">
+                    <div className="flex items-center gap-3 rounded-lg bg-surface px-3 py-3">
+                      <UserAvatar user={user} className="size-10" />
+
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-foreground">
                           {user.name}
                         </p>
@@ -534,10 +569,12 @@ export function Navbar({
                           {user.email}
                         </p>
                       </div>
-                      <span className="ml-2 shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
+
+                      <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
                         {user.role}
                       </span>
                     </div>
+
                     <button
                       type="button"
                       onClick={handleLogoutClick}
