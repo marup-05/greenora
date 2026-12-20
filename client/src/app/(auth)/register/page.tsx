@@ -449,7 +449,11 @@ function RegisterForm() {
           </motion.div>
 
           {/* Role Selection */}
-          <motion.div {...fieldMotion(0.15)} className="space-y-1.5">
+          <motion.div
+            {...fieldMotion(0.15)}
+            style={{ marginBlockStart: "8px" }}
+            className="space-y-1.5"
+          >
             <span className="block text-sm font-medium text-foreground">
               Account role
             </span>

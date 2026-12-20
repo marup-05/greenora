@@ -3,7 +3,13 @@
 
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Leaf, ShieldCheck, Store, Truck } from "lucide-react";
+import {
+  Leaf,
+  ShieldCheck,
+  Store,
+  Truck,
+  ShoppingBasket,
+} from "lucide-react";
 
 interface AuthSplitLayoutProps {
   badge: string;
@@ -20,19 +26,16 @@ const HIGHLIGHTS = [
   {
     icon: Leaf,
     title: "Organic & Farm-Fresh",
-    description: "Curated daily harvests from trusted neighborhood grocers.",
   },
   {
-    icon: Store,
-    title: "Multi-Store Marketplace",
-    description: "Shop across local stores in one unified cart experience.",
+    icon: ShieldCheck,
+    title: "Secure & Trusted",
   },
   {
     icon: Truck,
-    title: "Reliable Doorstep Delivery",
-    description: "Real-time order tracking from pantry shelf to your door.",
+    title: "Fast Delivery",
   },
-] as const;
+];
 
 export function AuthSplitLayout({
   badge,
@@ -44,161 +47,169 @@ export function AuthSplitLayout({
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-surface">
-      <div className="mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-7xl grid-cols-1 items-stretch gap-0 px-0 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-10">
-        {/* Brand Panel */}
+      <div className="mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-7xl grid-cols-1 items-stretch gap-0 px-0 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-8">
+
+        {/* Grocery Banner */}
         <motion.aside
           initial={
-            prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -24 }
+            prefersReducedMotion
+              ? { opacity: 0 }
+              : { opacity: 0, x: -24 }
           }
-          animate={
-            prefersReducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }
-          }
+          animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
-          className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#14532D] via-[#15803D] to-[#166534] px-6 py-10 text-white sm:px-10 lg:col-span-5 lg:rounded-3xl lg:p-10 lg:shadow-lg"
+          className="relative isolate flex min-h-[390px] flex-col justify-between overflow-hidden bg-[#064E32] px-6 py-9 text-white sm:min-h-[430px] sm:px-10 lg:col-span-5 lg:min-h-full lg:rounded-3xl lg:px-9 lg:py-10 lg:shadow-xl"
         >
-          {/* Ambient Background */}
+          {/* Background Image */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-20 bg-cover bg-center"
+            style={{
+              backgroundImage: "url('/images/greenora-auth-banner.png')",
+            }}
+          />
+
+          {/* Dark Gradient Overlay */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-[#052e20]/90 via-[#064e32]/35 to-[#052e20]/90"
+          />
+
+          {/* Decorative Glow */}
           <motion.div
             aria-hidden="true"
             animate={
               prefersReducedMotion
                 ? undefined
-                : { scale: [1, 1.06, 1], opacity: [0.18, 0.26, 0.18] }
+                : {
+                    opacity: [0.12, 0.25, 0.12],
+                    scale: [1, 1.12, 1],
+                  }
             }
             transition={{
               duration: 7,
               repeat: Infinity,
               ease: "easeInOut",
             }}
-            className="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full bg-[#A3E635] blur-3xl"
+            className="pointer-events-none absolute -right-20 -top-20 -z-10 size-72 rounded-full bg-lime-400 blur-3xl"
           />
 
+          {/* Banner Content */}
           <motion.div
-            aria-hidden="true"
-            animate={
-              prefersReducedMotion
-                ? undefined
-                : { scale: [1, 1.08, 1], opacity: [0.12, 0.2, 0.12] }
-            }
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{
-              duration: 9,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: 1,
+              duration: 0.6,
+              delay: prefersReducedMotion ? 0 : 0.12,
+              ease: EASE_OUT_EXPO,
             }}
-            className="pointer-events-none absolute -bottom-24 -left-16 size-64 rounded-full bg-emerald-300 blur-3xl"
-          />
-
-          <motion.div
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
-            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: prefersReducedMotion ? 0 : 0.12 }}
             className="relative z-10"
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-[#ECFCCB] uppercase backdrop-blur-xs">
-              <Leaf className="size-3.5 text-[#A3E635]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold tracking-wide text-lime-200 backdrop-blur-md">
+              <ShoppingBasket
+                className="size-4 text-lime-300"
+                aria-hidden="true"
+              />
               {badge}
             </span>
 
-            <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:leading-[1.15]">
+            <h1 className="mt-7 max-w-md text-3xl font-extrabold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.65rem]">
               {headline}
             </h1>
 
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-emerald-100/90 sm:text-base">
+            <p className="mt-4 max-w-md text-sm leading-7 text-white/85 sm:text-base">
               {subtitle}
             </p>
           </motion.div>
 
-          <div className="relative z-10 mt-8 hidden space-y-4 lg:block">
-            {HIGHLIGHTS.map((item, idx) => {
-              const Icon = item.icon;
+          {/* Bottom Highlights */}
+          <div className="relative z-10 mt-12">
+            <div className="mb-5 flex items-center gap-2">
+              <span className="h-px flex-1 bg-white/25" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-200">
+                The Greenora Promise
+              </span>
+              <span className="h-px flex-1 bg-white/25" />
+            </div>
 
-              return (
-                <motion.div
-                  key={item.title}
-                  initial={
-                    prefersReducedMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, y: 14 }
-                  }
-                  animate={
-                    prefersReducedMotion
-                      ? { opacity: 1 }
-                      : { opacity: 1, y: 0 }
-                  }
-                  transition={{
-                    duration: 0.5,
-                    delay: prefersReducedMotion ? 0 : 0.25 + idx * 0.12,
-                    ease: EASE_OUT_EXPO,
-                  }}
-                  whileHover={
-                    prefersReducedMotion ? undefined : { x: 5 }
-                  }
-                  className="flex items-start gap-3.5 rounded-2xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-xs"
-                >
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#A3E635]/20 text-[#A3E635]">
-                    <Icon className="size-4.5" aria-hidden="true" />
-                  </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {HIGHLIGHTS.map((item, index) => {
+                const Icon = item.icon;
 
-                  <div>
-                    <p className="text-sm font-semibold text-white">
+                return (
+                  <motion.div
+                    key={item.title}
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: 14 }
+                    }
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.5,
+                      delay: prefersReducedMotion
+                        ? 0
+                        : 0.25 + index * 0.12,
+                      ease: EASE_OUT_EXPO,
+                    }}
+                    className="flex flex-col items-center gap-2 rounded-xl border border-white/15 bg-black/20 px-2 py-4 text-center backdrop-blur-md transition-colors duration-300 hover:bg-white/15"
+                  >
+                    <Icon
+                      className="size-6 text-lime-300"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[10px] font-semibold leading-snug text-white sm:text-xs">
                       {item.title}
-                    </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-emerald-100/80">
-                      {item.description}
-                    </p>
-                  </div>
-                </motion.div>
-              );
-            })}
+                    </span>
+                  </motion.div>
+                );
+              })}
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: prefersReducedMotion ? 0 : 0.65 }}
-              className="flex items-center gap-2 pt-2 text-xs text-emerald-100/75"
-            >
+            <div className="mt-5 flex items-center justify-center gap-2 text-xs text-white/75">
               <ShieldCheck
-                className="size-4 text-[#A3E635]"
+                className="size-4 text-lime-300"
                 aria-hidden="true"
               />
-              <span>Protected sessions &amp; role-verified store access</span>
-            </motion.div>
+              Fresh groceries. Trusted local stores.
+            </div>
           </div>
         </motion.aside>
 
         {/* Form Container */}
         <motion.section
           initial={
-            prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }
+            prefersReducedMotion
+              ? { opacity: 0 }
+              : { opacity: 0, y: 24 }
           }
-          animate={
-            prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }
-          }
+          animate={{ opacity: 1, y: 0 }}
           transition={{
             duration: 0.6,
-            delay: prefersReducedMotion ? 0 : 0.12,             
+            delay: prefersReducedMotion ? 0 : 0.12,
             ease: EASE_OUT_EXPO,
-          }}        
+          }}
           className="flex items-center justify-center px-4 py-8 sm:px-6 lg:col-span-7 lg:px-4 lg:py-0"
         >
           <motion.div
             initial={
-              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.98 }
             }
-            animate={
-              prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }
-            }
-            transition={{       
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{
               duration: 0.5,
               delay: prefersReducedMotion ? 0 : 0.2,
-              ease: EASE_OUT_EXPO,             
+              ease: EASE_OUT_EXPO,
             }}
             className="w-full max-w-lg rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8"
           >
             {children}
-          </motion.div>    
+          </motion.div>
         </motion.section>
-      </div>   
+
+      </div>
     </main>
   );
 }
