@@ -11,21 +11,30 @@ const READY_STATE: Record<number, DatabaseStatus> = {
 };
 
 export async function connectDatabase(): Promise<void> {
-  if (!env.mongodbUri) {
-    console.warn("[database] MONGODB_URI is not set; skipping MongoDB connection.");
+  if (mongoose.connection.readyState === 1) {
     return;
   }
 
+  if (!env.mongodbUri.trim()) {
+    throw new Error("MONGODB_URI is not set in environment variables.");
+  }
+
+  if (mongoose.connection.listenerCount("error") === 0) {
+    mongoose.connection.on("error", (error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[database] MongoDB runtime error: ${message}`);
+    });
+  }
+
   try {
-    await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 5000 });
-    console.log("[database] MongoDB connected.");
+    await mongoose.connect(env.mongodbUri, {
+      serverSelectionTimeoutMS: 10000,
+    });
+    console.log("[database] MongoDB Atlas connected.");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[database] MongoDB connection failed: ${message}`);
-
-    if (env.nodeEnv === "production") {
-      throw error;
-    }
+    throw error;
   }
 }
 
