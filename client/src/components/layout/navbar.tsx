@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -57,11 +58,7 @@ function UserAvatar({
   user: NavbarUser;
   className?: string;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [user.image]);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
 
   const initials = user.name
     ? user.name
@@ -72,6 +69,8 @@ function UserAvatar({
         .join("")
     : "U";
 
+  const showImage = Boolean(user.image) && failedImageUrl !== user.image;
+
   return (
     <span
       className={cn(
@@ -80,12 +79,16 @@ function UserAvatar({
       )}
     >
       {initials}
-      {user.image && !imageFailed ? (
-        <img
+
+      {showImage && user.image ? (
+        <Image
           src={user.image}
           alt={`${user.name}'s profile`}
+          width={80}
+          height={80}
+          unoptimized
           referrerPolicy="no-referrer"
-          onError={() => setImageFailed(true)}
+          onError={() => setFailedImageUrl(user.image ?? null)}
           className="absolute inset-0 size-full rounded-full object-cover"
         />
       ) : null}
@@ -146,6 +149,7 @@ export function Navbar({
   const handleLogoutClick = async () => {
     setProfileOpen(false);
     setMobileOpen(false);
+
     if (onLogout) {
       await onLogout();
     }
@@ -324,10 +328,7 @@ export function Navbar({
                   aria-label="Open profile menu"
                   className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background pr-3 pl-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <UserAvatar
-                    user={user}
-                    className="size-7"
-                  />
+                  <UserAvatar user={user} className="size-7" />
 
                   <span className="max-w-28 truncate">{user.name}</span>
 
