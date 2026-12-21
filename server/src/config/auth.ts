@@ -11,6 +11,19 @@ export type UserRole = "CUSTOMER" | "MANAGER" | "ADMIN";
 
 const PASSWORD_COMPLEXITY_REGEX = /^(?=.*[a-z])(?=.*[A-Z]).{6,72}$/;
 
+const PROTECTED_USER_FIELDS = ["role", "storeId", "isActive"] as const;
+
+function hasProtectedUserFields(body: unknown): boolean {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return false;
+  }
+
+  const record = body as Record<string, unknown>;
+  return PROTECTED_USER_FIELDS.some((field) =>
+    Object.prototype.hasOwnProperty.call(record, field),
+  );
+}
+
 function validatePasswordComplexity(password: unknown): void {
   if (
     typeof password !== "string" ||
@@ -121,11 +134,29 @@ function createAuthInstance() {
           const body = ctx.body as Record<string, unknown> | undefined;
           validatePasswordComplexity(body?.newPassword);
         }
+
+        // Prevent self-service profile updates from changing privileged fields.
+        if (ctx.path === "/update-user" && hasProtectedUserFields(ctx.body)) {
+          throw new APIError("FORBIDDEN", {
+            message:
+              "Role, account status, and store assignment can only be changed by an administrator.",
+          });
+        }
       }),
     },
 
     databaseHooks: {
       user: {
+        update: {
+          before: async (data) => {
+            if (hasProtectedUserFields(data)) {
+              throw new APIError("FORBIDDEN", {
+                message:
+                  "Role, account status, and store assignment cannot be updated through self-service.",
+              });
+            }
+          },
+        },
         create: {
           before: async (user, ctx) => {
             const isOAuthCallback = Boolean(

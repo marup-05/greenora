@@ -2,9 +2,25 @@ import { Router } from "express";
 import { authStatusRouter } from "../modules/auth/auth.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
 import { uploadsRouter } from "../modules/uploads/uploads.routes.js";
+import { categoriesRouter, adminCategoriesRouter } from "../modules/categories/category.routes.js";
+import { productsRouter, adminProductsRouter } from "../modules/products/product.routes.js";
+import { adminUsersRouter } from "../modules/users/user.routes.js";
+import {
+  storesRouter,
+  adminStoresRouter,
+  managerStoreRouter,
+} from "../modules/stores/store.routes.js";
 
 export const apiRouter = Router();
 
 apiRouter.use("/health", healthRouter);
 apiRouter.use("/uploads", uploadsRouter);
+apiRouter.use("/stores", storesRouter);
+apiRouter.use("/manager/store", managerStoreRouter);
+apiRouter.use("/admin/stores", adminStoresRouter);
+apiRouter.use("/categories", categoriesRouter);
+apiRouter.use("/admin/categories", adminCategoriesRouter);
+apiRouter.use("/products", productsRouter);
+apiRouter.use("/admin/products", adminProductsRouter);
+apiRouter.use("/admin/users", adminUsersRouter);
 apiRouter.use("/", authStatusRouter);
