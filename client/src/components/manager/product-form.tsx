@@ -10,6 +10,7 @@ import {
   Package,
   Save,
   AlertTriangle,
+  Store as StoreIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import {
   apiRequest,
   getErrorMessage,
   getFieldErrors,
+  isNoStoreError,
 } from "@/lib/api";
 import type { Category, Product, Store } from "@/lib/manager-types";
 import { cn } from "@/lib/utils";
@@ -215,6 +217,11 @@ export function ProductForm({ productId }: { productId?: string }) {
   const [loadKey, setLoadKey] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [assignedStore, setAssignedStore] = useState<Store | null>(null);
+  const [storeError, setStoreError] = useState<string | null>(null);
+  const [storeMissing, setStoreMissing] = useState(false);
+  const [storeName, setStoreName] = useState("");
+  const [storeNameError, setStoreNameError] = useState<string | null>(null);
+  const [creatingStore, setCreatingStore] = useState(false);
   const [product, setProduct] = useState<Product | null>(null);
   const [initialCategoryId, setInitialCategoryId] = useState("");
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
@@ -233,7 +240,25 @@ export function ProductForm({ productId }: { productId?: string }) {
     });
     const storeRequest = apiRequest<{ store: Store }>("/manager/store", {
       signal: controller.signal,
-    }).catch(() => null);
+    })
+      .then((data) => ({
+        store: data.store,
+        error: null as string | null,
+        noStore: false,
+      }))
+      .catch((requestError: unknown) => {
+        if (
+          requestError instanceof DOMException &&
+          requestError.name === "AbortError"
+        ) {
+          throw requestError;
+        }
+        return {
+          store: null as Store | null,
+          error: getErrorMessage(requestError),
+          noStore: isNoStoreError(requestError),
+        };
+      });
     const productRequest = productId
       ? apiRequest<{ product: Product }>(`/products/${productId}`, {
           signal: controller.signal,
@@ -241,10 +266,12 @@ export function ProductForm({ productId }: { productId?: string }) {
       : Promise.resolve(null);
 
     Promise.all([categoriesRequest, productRequest, storeRequest])
-      .then(([categoryData, productData, storeData]) => {
+      .then(([categoryData, productData, storeResult]) => {
         if (!active) return;
         setCategories(categoryData.items ?? []);
-        setAssignedStore(storeData?.store ?? null);
+        setAssignedStore(storeResult.store);
+        setStoreError(storeResult.error);
+        setStoreMissing(storeResult.noStore);
 
         if (productData?.product) {
           const loadedProduct = productData.product;
@@ -322,6 +349,40 @@ export function ProductForm({ productId }: { productId?: string }) {
       delete next.form;
       return next;
     });
+  };
+
+  const handleCreateStore = async () => {
+    if (creatingStore || submitting) return;
+
+    const name = storeName.trim();
+    if (name.length < 2) {
+      setStoreNameError("Store name must be at least 2 characters");
+      return;
+    }
+    if (name.length > 100) {
+      setStoreNameError("Store name must be at most 100 characters");
+      return;
+    }
+
+    setCreatingStore(true);
+    setStoreNameError(null);
+    try {
+      const data = await apiRequest<{ store: Store }>("/manager/store", {
+        method: "POST",
+        body: { name },
+      });
+      setAssignedStore(data.store);
+      setStoreError(null);
+      setStoreMissing(false);
+      setStoreName("");
+      toast.success("Store created successfully. You can now add products.");
+    } catch (createError) {
+      const fieldErrors = getFieldErrors(createError);
+      setStoreNameError(fieldErrors.name ?? getErrorMessage(createError));
+      toast.error(getErrorMessage(createError));
+    } finally {
+      setCreatingStore(false);
+    }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -489,6 +550,18 @@ export function ProductForm({ productId }: { productId?: string }) {
         }
       />
 
+      {storeError && !assignedStore && !product?.store ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>
+            Unable to load assigned store: <strong>{storeError}</strong>
+          </p>
+        </div>
+      ) : null}
+
       {noCategoriesAvailable ? (
         <div
           role="alert"
@@ -532,6 +605,11 @@ export function ProductForm({ productId }: { productId?: string }) {
               <Field
                 label="Store name"
                 htmlFor="product-store-name"
+                error={
+                  !assignedStore && !product?.store && storeError
+                    ? storeError
+                    : undefined
+                }
                 hint="Products are automatically assigned to your managed store."
                 className="sm:col-span-2"
               >
@@ -541,12 +619,21 @@ export function ProductForm({ productId }: { productId?: string }) {
                   value={
                     assignedStore?.name ??
                     product?.store?.name ??
-                    "Assigned store"
+                    ""
+                  }
+                  placeholder={
+                    storeError
+                      ? "Store unavailable"
+                      : "No assigned store found"
                   }
                   readOnly
                   disabled
                   className={inputClass}
-                  aria-describedby="product-store-name-hint"
+                  aria-describedby={
+                    !assignedStore && !product?.store && storeError
+                      ? "product-store-name-error"
+                      : "product-store-name-hint"
+                  }
                 />
               </Field>
 
@@ -982,7 +1069,11 @@ export function ProductForm({ productId }: { productId?: string }) {
           </Link>
           <Button
             type="submit"
-            disabled={submitting || uploading}
+            disabled={
+              submitting ||
+              uploading ||
+              (!isEdit && (!assignedStore || noCategoriesAvailable))
+            }
             className={buttonPrimaryClass}
           >
             {submitting ? (

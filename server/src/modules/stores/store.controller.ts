@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { parseInput } from "../../utils/validation.js";
 import {
+  createStoreForManager,
   createStore,
   getAdminStoreById,
   getManagerStore,
@@ -12,6 +13,7 @@ import {
 } from "./store.service.js";
 import {
   adminStoreListQuerySchema,
+  createManagerStoreSchema,
   createStoreSchema,
   storeIdParamSchema,
   storeListQuerySchema,
@@ -86,6 +88,24 @@ export async function updateStoreHandler(
   res.status(200).json({
     success: true,
     message: "Store updated successfully",
+    data: { store },
+  });
+}
+
+export async function createManagerStoreHandler(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const user = req.auth!.user;
+  const input = parseInput(
+    createManagerStoreSchema,
+    req.body,
+    "Invalid store details",
+  );
+  const { store } = await createStoreForManager(user.id, input);
+  res.status(201).json({
+    success: true,
+    message: "Store created successfully",
     data: { store },
   });
 }

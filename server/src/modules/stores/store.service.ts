@@ -17,9 +17,13 @@ import type {
   AdminStoreListQuery,
   CreateStoreInput,
   StoreListQuery,
+  CreateManagerStoreInput,
   UpdateManagerStoreInput,
   UpdateStoreInput,
 } from "./store.validation.js";
+
+const DEFAULT_MANAGER_STORE_ADDRESS = "Address to be updated by manager";
+const pendingManagerStoreCreations = new Set<string>();
 
 function buildStoreSearchFilter(search?: string): QueryFilter<Store> {
   if (!search) {
@@ -318,6 +322,106 @@ export async function getManagerStore(
 ) {
   const store = await getAssignedStoreForManager(userId, storeId);
   return store.toObject({ versionKey: false });
+}
+
+export async function createStoreForManager(
+  userId: string,
+  input: CreateManagerStoreInput,
+) {
+  if (!Types.ObjectId.isValid(userId)) {
+    throw new AppError(403, "FORBIDDEN", "Only managers can create a store");
+  }
+
+  if (pendingManagerStoreCreations.has(userId)) {
+    throw new AppError(
+      409,
+      "STORE_CREATION_IN_PROGRESS",
+      "Your store is already being created. Please wait a moment.",
+    );
+  }
+
+  pendingManagerStoreCreations.add(userId);
+
+  try {
+    const user = await findAuthUserById(userId);
+
+    if (!user || user.role !== "MANAGER" || !user.isActive) {
+      throw new AppError(403, "FORBIDDEN", "Only managers can create a store");
+    }
+
+    if (user.storeId) {
+      throw new AppError(
+        409,
+        "MANAGER_ALREADY_HAS_STORE",
+        "Your account is already linked to a store",
+      );
+    }
+
+    const existingStore = await StoreModel.exists({
+      managerId: new Types.ObjectId(userId),
+    });
+    if (existingStore) {
+      throw new AppError(
+        409,
+        "MANAGER_ALREADY_HAS_STORE",
+        "You already have a store",
+      );
+    }
+
+    const duplicateName = await StoreModel.exists({
+      name: new RegExp(`^${escapeRegex(input.name)}$`, "i"),
+    });
+    if (duplicateName) {
+      throw new AppError(
+        409,
+        "DUPLICATE_STORE",
+        "A store with this name already exists",
+      );
+    }
+
+    const slug = await nextStoreSlug(input.name);
+
+    let store: StoreDocument;
+    try {
+      store = await StoreModel.create({
+        name: input.name,
+        slug,
+        description: input.description ?? "",
+        address: input.address ?? DEFAULT_MANAGER_STORE_ADDRESS,
+        phone: input.phone ?? null,
+        imageUrl: input.imageUrl ?? null,
+        managerId: new Types.ObjectId(userId),
+        status: "ACTIVE",
+      });
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        (error as { code?: unknown }).code === 11000
+      ) {
+        throw new AppError(
+          409,
+          "DUPLICATE_STORE",
+          "A store with this name already exists",
+        );
+      }
+      throw error;
+    }
+
+    const storeId = store._id.toString();
+
+    try {
+      await setAuthUserStoreId(userId, storeId);
+    } catch (error) {
+      await StoreModel.deleteOne({ _id: store._id });
+      throw error;
+    }
+
+    return { store: await getManagerStore(userId, storeId) };
+  } finally {
+    pendingManagerStoreCreations.delete(userId);
+  }
 }
 
 export async function updateManagerStore(

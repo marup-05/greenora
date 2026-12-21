@@ -79,6 +79,27 @@ export const updateStoreSchema = z.object({
   status: z.enum(STORE_STATUSES).optional(),
 });
 
+export const createManagerStoreSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Store name must be at least 2 characters")
+    .max(100, "Store name must be at most 100 characters"),
+  description: z
+    .string()
+    .trim()
+    .max(1000, "Description must be at most 1000 characters")
+    .optional(),
+  address: z
+    .string()
+    .trim()
+    .min(2, "Store address must be at least 2 characters")
+    .max(250, "Store address must be at most 250 characters")
+    .optional(),
+  phone: phoneSchema.optional(),
+  imageUrl: imageUrlSchema.optional(),
+});
+
 export const updateManagerStoreSchema = z.object({
   name: z
     .string()
@@ -105,6 +126,9 @@ export type StoreListQuery = z.infer<typeof storeListQuerySchema>;
 export type AdminStoreListQuery = z.infer<typeof adminStoreListQuerySchema>;
 export type CreateStoreInput = z.infer<typeof createStoreSchema>;
 export type UpdateStoreInput = z.infer<typeof updateStoreSchema>;
+export type CreateManagerStoreInput = z.infer<
+  typeof createManagerStoreSchema
+>;
 export type UpdateManagerStoreInput = z.infer<
   typeof updateManagerStoreSchema
 >;

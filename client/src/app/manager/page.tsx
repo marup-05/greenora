@@ -27,7 +27,6 @@ import {
 } from "@/components/manager/dashboard-charts";
 import {
   EASE_OUT_EXPO,
-  EmptyState,
   ErrorState,
   OrderStatusBadge,
   PageHeader,
@@ -52,6 +51,58 @@ import type { DashboardDays, ManagerDashboard } from "@/lib/manager-types";
 import { cn } from "@/lib/utils";
 
 const DAY_OPTIONS: DashboardDays[] = [7, 30, 90];
+
+function buildEmptyDashboard(days: DashboardDays): ManagerDashboard {
+  const to = new Date();
+  const from = new Date(to.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
+  from.setUTCHours(0, 0, 0, 0);
+  return {
+    range: { days, from: from.toISOString(), to: to.toISOString() },
+    store: { id: "", name: "", slug: "", status: "PENDING" },
+    kpis: {
+      totalProducts: 0,
+      activeProducts: 0,
+      inactiveProducts: 0,
+      inStockCount: 0,
+      lowStockCount: 0,
+      outOfStockCount: 0,
+      totalStockUnits: 0,
+      inventoryValue: 0,
+      totalOrders: 0,
+      pendingOrders: 0,
+      ordersByStatus: {
+        PENDING: 0,
+        CONFIRMED: 0,
+        PROCESSING: 0,
+        READY_FOR_DELIVERY: 0,
+        OUT_FOR_DELIVERY: 0,
+        DELIVERED: 0,
+        CANCELLED: 0,
+      },
+      paymentsByStatus: {
+        UNPAID: { count: 0, amount: 0 },
+        PENDING: { count: 0, amount: 0 },
+        PAID: { count: 0, amount: 0 },
+        FAILED: { count: 0, amount: 0 },
+        CANCELLED: { count: 0, amount: 0 },
+        REFUND_PENDING: { count: 0, amount: 0 },
+        REFUNDED: { count: 0, amount: 0 },
+      },
+      ordersInRange: 0,
+      pendingOrdersInRange: 0,
+      storeRevenue: 0,
+      paidOrders: 0,
+      paidUnits: 0,
+      lifetimeRevenue: 0,
+      totalPaidOrders: 0,
+    },
+    revenueSeries: [],
+    topProducts: [],
+    recentOrders: [],
+    lowStockProducts: [],
+    outOfStockProducts: [],
+  };
+}
 
 function StatCard({
   icon: Icon,
@@ -186,35 +237,7 @@ export default function ManagerOverviewPage() {
     return <OverviewSkeleton />;
   }
 
-  if (noStore) {
-    return (
-      <div className="space-y-5">
-        <PageHeader
-          eyebrow="Store Manager"
-          title="Overview"
-          description="Your store analytics will appear here once an administrator assigns your store."
-        />
-        <EmptyState
-          icon={Store}
-          title="No store assigned yet"
-          description={error ?? "An administrator needs to assign an active store to your manager account before you can manage products and orders."}
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              onClick={refresh}
-              className={buttonOutlineClass}
-            >
-              <RefreshCw className="size-4" aria-hidden="true" />
-              Check again
-            </Button>
-          }
-        />
-      </div>
-    );
-  }
-
-  if (error || !dashboard) {
+  if (error && !noStore) {
     return (
       <div className="space-y-5">
         <PageHeader
@@ -224,24 +247,29 @@ export default function ManagerOverviewPage() {
         />
         <ErrorState
           title="Unable to load dashboard"
-          message={error ?? "Dashboard data is unavailable."}
+          message={error}
           onRetry={refresh}
         />
       </div>
     );
   }
 
-  const { kpis, store } = dashboard;
+  const effectiveDashboard = dashboard ?? buildEmptyDashboard(days);
+  const { kpis, store } = effectiveDashboard;
   const hasInventoryAlerts =
-    dashboard.lowStockProducts.length > 0 ||
-    dashboard.outOfStockProducts.length > 0;
+    effectiveDashboard.lowStockProducts.length > 0 ||
+    effectiveDashboard.outOfStockProducts.length > 0;
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Store Manager"
         title="Overview"
-        description={`Live performance snapshot for ${store.name}. Analytics are aggregated server-side from your store's MongoDB data.`}
+        description={
+          noStore
+            ? "Your store analytics will appear here once an administrator assigns your store."
+            : `Live performance snapshot for ${store.name}. Analytics are aggregated server-side from your store's MongoDB data.`
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div
@@ -280,13 +308,38 @@ export default function ManagerOverviewPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <StoreStatusBadge status={store.status} />
-        <span>
-          Showing {formatDateTime(dashboard.range.from)} –{" "}
-          {formatDateTime(dashboard.range.to)}
-        </span>
-      </div>
+      {noStore ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5">
+            <Store className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p>
+              <strong>No store assigned yet.</strong>{" "}
+              {error ??
+                "An administrator needs to assign an active store to your manager account before store metrics can populate."}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={refresh}
+            className={buttonOutlineClass}
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+            Check again
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <StoreStatusBadge status={store.status} />
+          <span>
+            Showing {formatDateTime(effectiveDashboard.range.from)} –{" "}
+            {formatDateTime(effectiveDashboard.range.to)}
+          </span>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -325,7 +378,7 @@ export default function ManagerOverviewPage() {
           icon={ShoppingBag}
           label="Total Orders"
           value={formatNumber(kpis.totalOrders)}
-          helper={`${formatNumber(kpis.ordersInRange)} orders in last ${dashboard.range.days} days`}
+          helper={`${formatNumber(kpis.ordersInRange)} orders in last ${effectiveDashboard.range.days} days`}
           footnote="All orders assigned to your store"
           delay={0.16}
         />
@@ -333,7 +386,7 @@ export default function ManagerOverviewPage() {
           icon={Clock}
           label="Pending Orders"
           value={formatNumber(kpis.pendingOrders)}
-          helper={`${formatNumber(kpis.pendingOrdersInRange)} pending in last ${dashboard.range.days} days`}
+          helper={`${formatNumber(kpis.pendingOrdersInRange)} pending in last ${effectiveDashboard.range.days} days`}
           footnote="Awaiting confirmation or cancellation"
           delay={0.2}
         />
@@ -349,15 +402,15 @@ export default function ManagerOverviewPage() {
           icon={Wallet}
           label="Total Sales"
           value={formatCurrency(kpis.lifetimeRevenue)}
-          helper={`${formatCurrency(kpis.storeRevenue)} in last ${dashboard.range.days} days`}
+          helper={`${formatCurrency(kpis.storeRevenue)} in last ${effectiveDashboard.range.days} days`}
           footnote={`${formatNumber(kpis.totalPaidOrders)} lifetime paid orders · ${formatNumber(kpis.paidOrders)} in period`}
           delay={0.28}
         />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <OrderStatusDonutChart data={dashboard} />
-        <InventoryStatusBarChart data={dashboard} />
+        <OrderStatusDonutChart data={effectiveDashboard} />
+        <InventoryStatusBarChart data={effectiveDashboard} />
       </div>
 
       <Panel>
@@ -402,14 +455,14 @@ export default function ManagerOverviewPage() {
       </Panel>
 
       <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
-        <RevenueAreaChart data={dashboard} />
+        <RevenueAreaChart data={effectiveDashboard} />
 
         <Panel className="min-w-0">
           <PanelHeading
             title="Top products"
             description="Best sellers in this period from paid orders."
           />
-          {dashboard.topProducts.length === 0 ? (
+          {effectiveDashboard.topProducts.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-surface/60 px-4 py-10 text-center">
               <TrendingUp
                 className="mx-auto size-6 text-muted-foreground"
@@ -425,7 +478,7 @@ export default function ManagerOverviewPage() {
             </div>
           ) : (
             <ol className="space-y-2.5">
-              {dashboard.topProducts.map((product, index) => (
+              {effectiveDashboard.topProducts.map((product, index) => (
                 <li
                   key={product.productId}
                   className="flex items-center gap-3 rounded-xl border border-border/70 p-2.5"
@@ -478,7 +531,7 @@ export default function ManagerOverviewPage() {
               </Link>
             }
           />
-          {dashboard.recentOrders.length === 0 ? (
+          {effectiveDashboard.recentOrders.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-surface/60 px-4 py-10 text-center">
               <ShoppingBag
                 className="mx-auto size-6 text-muted-foreground"
@@ -493,7 +546,7 @@ export default function ManagerOverviewPage() {
             </div>
           ) : (
             <ul className="divide-y divide-border">
-              {dashboard.recentOrders.map((order) => (
+              {effectiveDashboard.recentOrders.map((order) => (
                 <li
                   key={order.orderId}
                   className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
@@ -553,14 +606,14 @@ export default function ManagerOverviewPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {dashboard.outOfStockProducts.length > 0 ? (
+              {effectiveDashboard.outOfStockProducts.length > 0 ? (
                 <div>
                   <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-red-700">
                     <AlertTriangle className="size-3.5" aria-hidden="true" />
                     Out of stock ({kpis.outOfStockCount})
                   </p>
                   <ul className="space-y-2">
-                    {dashboard.outOfStockProducts.map((product) => (
+                    {effectiveDashboard.outOfStockProducts.map((product) => (
                       <li
                         key={product.productId}
                         className="flex items-center gap-2.5 rounded-xl border border-red-200/70 bg-red-50/60 p-2"
@@ -595,14 +648,14 @@ export default function ManagerOverviewPage() {
                 </div>
               ) : null}
 
-              {dashboard.lowStockProducts.length > 0 ? (
+              {effectiveDashboard.lowStockProducts.length > 0 ? (
                 <div>
                   <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-amber-700">
                     <AlertTriangle className="size-3.5" aria-hidden="true" />
                     Low stock ({kpis.lowStockCount})
                   </p>
                   <ul className="space-y-2">
-                    {dashboard.lowStockProducts.map((product) => (
+                    {effectiveDashboard.lowStockProducts.map((product) => (
                       <li
                         key={product.productId}
                         className="flex items-center gap-2.5 rounded-xl border border-amber-200/70 bg-amber-50/60 p-2"

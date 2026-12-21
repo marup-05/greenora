@@ -267,7 +267,7 @@ export function OrderStatusDonutChart({ data }: { data: ManagerDashboard }) {
               {formatNumber(totalOrders)}
             </span>
             <span className="text-[11px] font-medium text-muted-foreground">
-              Total orders
+              {totalOrders === 0 ? "No orders yet" : "Total orders"}
             </span>
           </div>
         </div>
@@ -358,6 +358,11 @@ export function InventoryStatusBarChart({ data }: { data: ManagerDashboard }) {
         aria-label={`Inventory status bar chart: ${kpis.inStockCount} available, ${kpis.lowStockCount} low stock, ${kpis.outOfStockCount} out of stock.`}
         className="space-y-3"
       >
+        {kpis.totalProducts === 0 ? (
+          <p className="rounded-xl border border-dashed border-border bg-surface/60 px-3 py-2 text-xs text-muted-foreground">
+            No products added to inventory yet. Bars will populate after your first product is added.
+          </p>
+        ) : null}
         {bars.map((bar, index) => {
           const widthPercent =
             bar.count > 0 ? Math.max((bar.count / maxCount) * 100, 4) : 0;
