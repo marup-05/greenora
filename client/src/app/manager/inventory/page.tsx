@@ -5,7 +5,9 @@ import Link from "next/link";
 import {
   Boxes,
   Loader2,
+  Minus,
   Pencil,
+  Plus,
   RefreshCw,
   Save,
   Search,
@@ -153,7 +155,7 @@ function InventoryRow({
 
   return (
     <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_140px_140px_auto] lg:items-end">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_184px_140px_auto] lg:items-end">
         <div className="flex min-w-0 items-start gap-3">
           <span className="size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface">
             {product.imageUrl ? (
@@ -208,21 +210,53 @@ function InventoryRow({
           >
             Stock quantity ({product.unit})
           </label>
-          <input
-            id={`stock-${product._id}`}
-            type="number"
-            inputMode="numeric"
-            min="0"
-            step="1"
-            value={stockInput}
-            onChange={(event) => {
-              setStockDraft(event.target.value);
-              setLocalError(null);
-            }}
-            disabled={saving}
-            aria-invalid={!stockValid && stockInput.trim() !== ""}
-            className={cn(inputClass, "h-10")}
-          />
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={`Decrease stock for ${product.name}`}
+              disabled={saving || (stockValid ? parsedStock <= 0 : false)}
+              onClick={() => {
+                const base = stockValid ? parsedStock : product.stock;
+                setStockDraft(String(Math.max(0, base - 1)));
+                setLocalError(null);
+              }}
+              className="size-10 shrink-0 rounded-xl border-border"
+            >
+              <Minus className="size-3.5" aria-hidden="true" />
+            </Button>
+            <input
+              id={`stock-${product._id}`}
+              type="number"
+              inputMode="numeric"
+              min="0"
+              step="1"
+              value={stockInput}
+              onChange={(event) => {
+                setStockDraft(event.target.value);
+                setLocalError(null);
+              }}
+              disabled={saving}
+              aria-invalid={!stockValid && stockInput.trim() !== ""}
+              className={cn(inputClass, "h-10 min-w-0 px-2 text-center")}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={`Increase stock for ${product.name}`}
+              disabled={saving}
+              onClick={() => {
+                const base = stockValid ? parsedStock : product.stock;
+                setStockDraft(String(base + 1));
+                setLocalError(null);
+              }}
+              className="size-10 shrink-0 rounded-xl border-border"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
 
         <div>

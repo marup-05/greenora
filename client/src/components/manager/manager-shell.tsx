@@ -24,10 +24,10 @@ import { Skeleton } from "./manager-ui";
 const NAV_ITEMS = [
   { href: "/manager", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/manager/store", label: "My Store", icon: Store, exact: false },
-  { href: "/manager/products", label: "Products", icon: Package, exact: false },
+  { href: "/manager/products/new", label: "Add Products", icon: Package, exact: true },
   { href: "/manager/inventory", label: "Inventory", icon: Boxes, exact: false },
-  { href: "/manager/orders", label: "Orders", icon: ClipboardList, exact: false },
-  { href: "/manager/profile", label: "Profile", icon: UserRound, exact: false },
+  { href: "/manager/orders", label: "Manage Orders", icon: ClipboardList, exact: false },
+  { href: "/manager/profile", label: "Manager Profile", icon: UserRound, exact: false },
 ] as const;
 
 function isNavActive(pathname: string, href: string, exact: boolean): boolean {

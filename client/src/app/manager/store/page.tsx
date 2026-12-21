@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "@/components/manager/image-upload";
+import { StoreProductsPanel } from "@/components/manager/store-products-panel";
 import {
   EmptyState,
   ErrorState,
@@ -483,6 +484,10 @@ export default function ManagerStorePage() {
           </Panel>
         </div>
       </form>
+
+      <div className="pt-2">
+        <StoreProductsPanel showSectionHeading />
+      </div>
     </div>
   );
 }

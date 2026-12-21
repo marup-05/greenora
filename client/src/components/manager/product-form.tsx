@@ -31,7 +31,7 @@ import {
   getErrorMessage,
   getFieldErrors,
 } from "@/lib/api";
-import type { Category, Product } from "@/lib/manager-types";
+import type { Category, Product, Store } from "@/lib/manager-types";
 import { cn } from "@/lib/utils";
 
 interface ProductFormState {
@@ -42,6 +42,7 @@ interface ProductFormState {
   imageUrl: string | null;
   price: string;
   discountPercent: string;
+  discountedPrice: string;
   unit: string;
   stock: string;
   lowStockThreshold: string;
@@ -60,6 +61,7 @@ const EMPTY_FORM: ProductFormState = {
   imageUrl: null,
   price: "",
   discountPercent: "0",
+  discountedPrice: "",
   unit: "",
   stock: "0",
   lowStockThreshold: "5",
@@ -109,6 +111,13 @@ const productFormSchema = z.object({
       .min(0, "Discount cannot be negative")
       .max(90, "Discount cannot exceed 90%"),
   ),
+  discountedPrice: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || (Number.isFinite(Number(value)) && Number(value) > 0),
+      "Discounted price must be greater than 0",
+    ),
   unit: z
     .string()
     .trim()
@@ -129,11 +138,21 @@ const productFormSchema = z.object({
   isActive: z.boolean(),
 });
 
+function computeEffectivePrice(priceStr: string, discountPercentStr: string): string {
+  const price = Number(priceStr);
+  const discount = Number(discountPercentStr);
+  if (!Number.isFinite(price) || price <= 0) return "";
+  if (!Number.isFinite(discount) || discount <= 0) return "";
+  const effective = Math.round(price * (1 - discount / 100) * 100) / 100;
+  return effective > 0 ? String(effective) : "";
+}
+
 function productToForm(product: Product): ProductFormState {
   const categoryId =
     typeof product.categoryId === "string"
       ? product.categoryId
       : (product.categoryId?._id ?? product.category?._id ?? "");
+  const discountPercent = product.discountPercent ?? 0;
 
   return {
     name: product.name,
@@ -142,7 +161,9 @@ function productToForm(product: Product): ProductFormState {
     categoryId,
     imageUrl: product.imageUrl,
     price: String(product.price),
-    discountPercent: String(product.discountPercent ?? 0),
+    discountPercent: String(discountPercent),
+    discountedPrice:
+      discountPercent > 0 ? String(product.effectivePrice) : "",
     unit: product.unit,
     stock: String(product.stock),
     lowStockThreshold: String(product.lowStockThreshold),
@@ -193,6 +214,7 @@ export function ProductForm({ productId }: { productId?: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadKey, setLoadKey] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [assignedStore, setAssignedStore] = useState<Store | null>(null);
   const [product, setProduct] = useState<Product | null>(null);
   const [initialCategoryId, setInitialCategoryId] = useState("");
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
@@ -209,16 +231,20 @@ export function ProductForm({ productId }: { productId?: string }) {
     const categoriesRequest = apiRequest<{ items: Category[] }>("/categories", {
       signal: controller.signal,
     });
+    const storeRequest = apiRequest<{ store: Store }>("/manager/store", {
+      signal: controller.signal,
+    }).catch(() => null);
     const productRequest = productId
       ? apiRequest<{ product: Product }>(`/products/${productId}`, {
           signal: controller.signal,
         })
       : Promise.resolve(null);
 
-    Promise.all([categoriesRequest, productRequest])
-      .then(([categoryData, productData]) => {
+    Promise.all([categoriesRequest, productRequest, storeRequest])
+      .then(([categoryData, productData, storeData]) => {
         if (!active) return;
         setCategories(categoryData.items ?? []);
+        setAssignedStore(storeData?.store ?? null);
 
         if (productData?.product) {
           const loadedProduct = productData.product;
@@ -324,6 +350,23 @@ export function ProductForm({ productId }: { productId?: string }) {
       }
       setErrors(nextErrors);
       return;
+    }
+
+    if (result.data.discountedPrice !== "") {
+      const discounted = Number(result.data.discountedPrice);
+      if (discounted > result.data.price) {
+        nextErrors.discountedPrice =
+          "Discounted price cannot be greater than the regular price";
+      } else {
+        const computedDiscount =
+          Math.round(
+            ((result.data.price - discounted) / result.data.price) * 10000,
+          ) / 100;
+        if (computedDiscount > 90) {
+          nextErrors.discountedPrice =
+            "Discounted price cannot reduce the price by more than 90%";
+        }
+      }
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -487,6 +530,27 @@ export function ProductForm({ productId }: { productId?: string }) {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
+                label="Store name"
+                htmlFor="product-store-name"
+                hint="Products are automatically assigned to your managed store."
+                className="sm:col-span-2"
+              >
+                <input
+                  id="product-store-name"
+                  type="text"
+                  value={
+                    assignedStore?.name ??
+                    product?.store?.name ??
+                    "Assigned store"
+                  }
+                  readOnly
+                  disabled
+                  className={inputClass}
+                  aria-describedby="product-store-name-hint"
+                />
+              </Field>
+
+              <Field
                 label="Product name"
                 htmlFor="product-name"
                 required
@@ -643,7 +707,27 @@ export function ProductForm({ productId }: { productId?: string }) {
                   max="10000000"
                   step="0.01"
                   value={form.price}
-                  onChange={(event) => updateField("price", event.target.value)}
+                  onChange={(event) => {
+                    const nextPrice = event.target.value;
+                    setForm((current) => ({
+                      ...current,
+                      price: nextPrice,
+                      discountedPrice: computeEffectivePrice(
+                        nextPrice,
+                        current.discountPercent,
+                      ),
+                    }));
+                    setErrors((current) => {
+                      if (!current.price && !current.discountedPrice && !current.form) {
+                        return current;
+                      }
+                      const next = { ...current };
+                      delete next.price;
+                      delete next.discountedPrice;
+                      delete next.form;
+                      return next;
+                    });
+                  }}
                   className={inputClass}
                   placeholder="0.00"
                   disabled={submitting}
@@ -668,9 +752,31 @@ export function ProductForm({ productId }: { productId?: string }) {
                   max="90"
                   step="0.01"
                   value={form.discountPercent}
-                  onChange={(event) =>
-                    updateField("discountPercent", event.target.value)
-                  }
+                  onChange={(event) => {
+                    const nextDiscount = event.target.value;
+                    setForm((current) => ({
+                      ...current,
+                      discountPercent: nextDiscount,
+                      discountedPrice: computeEffectivePrice(
+                        current.price,
+                        nextDiscount,
+                      ),
+                    }));
+                    setErrors((current) => {
+                      if (
+                        !current.discountPercent &&
+                        !current.discountedPrice &&
+                        !current.form
+                      ) {
+                        return current;
+                      }
+                      const next = { ...current };
+                      delete next.discountPercent;
+                      delete next.discountedPrice;
+                      delete next.form;
+                      return next;
+                    });
+                  }}
                   className={inputClass}
                   disabled={submitting}
                   aria-invalid={Boolean(errors.discountPercent)}
@@ -678,6 +784,71 @@ export function ProductForm({ productId }: { productId?: string }) {
                     errors.discountPercent
                       ? "product-discount-error"
                       : "product-discount-hint"
+                  }
+                />
+              </Field>
+
+              <Field
+                label="Discounted price (BDT)"
+                htmlFor="product-discounted-price"
+                error={errors.discountedPrice}
+                hint="Optional. Syncs automatically with Discount (%)."
+              >
+                <input
+                  id="product-discounted-price"
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  max="10000000"
+                  step="0.01"
+                  value={form.discountedPrice}
+                  onChange={(event) => {
+                    const nextDiscounted = event.target.value;
+                    const price = Number(form.price);
+                    const discounted = Number(nextDiscounted);
+                    let nextDiscountPercent = form.discountPercent;
+                    if (nextDiscounted.trim() === "") {
+                      nextDiscountPercent = "0";
+                    } else if (
+                      Number.isFinite(price) &&
+                      price > 0 &&
+                      Number.isFinite(discounted) &&
+                      discounted > 0 &&
+                      discounted <= price
+                    ) {
+                      nextDiscountPercent = String(
+                        Math.round(((price - discounted) / price) * 10000) /
+                          100,
+                      );
+                    }
+                    setForm((current) => ({
+                      ...current,
+                      discountedPrice: nextDiscounted,
+                      discountPercent: nextDiscountPercent,
+                    }));
+                    setErrors((current) => {
+                      if (
+                        !current.discountedPrice &&
+                        !current.discountPercent &&
+                        !current.form
+                      ) {
+                        return current;
+                      }
+                      const next = { ...current };
+                      delete next.discountedPrice;
+                      delete next.discountPercent;
+                      delete next.form;
+                      return next;
+                    });
+                  }}
+                  className={inputClass}
+                  placeholder="Optional"
+                  disabled={submitting}
+                  aria-invalid={Boolean(errors.discountedPrice)}
+                  aria-describedby={
+                    errors.discountedPrice
+                      ? "product-discounted-price-error"
+                      : "product-discounted-price-hint"
                   }
                 />
               </Field>
@@ -822,10 +993,10 @@ export function ProductForm({ productId }: { productId?: string }) {
             {submitting
               ? isEdit
                 ? "Saving changes..."
-                : "Creating product..."
+                : "Adding product..."
               : isEdit
                 ? "Save changes"
-                : "Create product"}
+                : "Add Product"}
           </Button>
         </div>
       </form>

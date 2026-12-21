@@ -218,7 +218,7 @@ export default function ManagerProfilePage() {
       <div className="space-y-5">
         <PageHeader
           eyebrow="Account"
-          title="Profile"
+          title="Manager Profile"
           description="Manage your manager account details and profile photo."
         />
         <ErrorState

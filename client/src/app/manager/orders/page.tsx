@@ -557,7 +557,7 @@ export default function ManagerOrdersPage() {
       <div className="space-y-5">
         <PageHeader
           eyebrow="Operations"
-          title="Orders"
+          title="Manage Orders"
           description="Review and progress customer orders placed with your store."
         />
         <EmptyState
@@ -588,7 +588,7 @@ export default function ManagerOrdersPage() {
       <div className="space-y-5">
         <PageHeader
           eyebrow="Operations"
-          title="Orders"
+          title="Manage Orders"
           description="Review and progress customer orders placed with your store."
         />
         <ErrorState

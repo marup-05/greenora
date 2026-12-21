@@ -7,15 +7,24 @@ import {
   AlertTriangle,
   ArrowRight,
   Boxes,
+  CheckCircle2,
+  Clock,
   Package,
+  PackageCheck,
   RefreshCw,
   ShoppingBag,
   Store,
   TrendingUp,
   Wallet,
+  XCircle,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  InventoryStatusBarChart,
+  OrderStatusDonutChart,
+  RevenueAreaChart,
+} from "@/components/manager/dashboard-charts";
 import {
   EASE_OUT_EXPO,
   EmptyState,
@@ -34,11 +43,9 @@ import {
   formatCurrency,
   formatDateTime,
   formatNumber,
-  formatShortDate,
   formatStatusLabel,
 } from "@/lib/format";
 import {
-  ORDER_STATUS_OPTIONS,
   PAYMENT_STATUS_OPTIONS,
 } from "@/lib/manager-constants";
 import type { DashboardDays, ManagerDashboard } from "@/lib/manager-types";
@@ -110,7 +117,7 @@ function OverviewSkeleton() {
         <Skeleton className="h-10 w-64 rounded-xl" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
+        {Array.from({ length: 8 }).map((_, index) => (
           <Skeleton key={index} className="h-36 w-full rounded-2xl" />
         ))}
       </div>
@@ -124,113 +131,6 @@ function OverviewSkeleton() {
         <Skeleton className="h-80 w-full rounded-2xl" />
       </div>
     </div>
-  );
-}
-
-function RevenueChart({ data }: { data: ManagerDashboard }) {
-  const prefersReducedMotion = useReducedMotion();
-  const series = data.revenueSeries;
-  const maxRevenue = Math.max(...series.map((point) => point.revenue), 0);
-  const hasRevenue = maxRevenue > 0;
-  const showEvery = series.length > 45 ? 15 : series.length > 14 ? 5 : 1;
-  const totalRevenue = data.kpis.storeRevenue;
-
-  return (
-    <Panel className="min-w-0">
-      <PanelHeading
-        title="Revenue trend"
-        description="Paid, non-cancelled orders only. Unpaid, pending, failed, refunded and cancelled payments are excluded."
-        action={
-          <span className="rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary">
-            Last {data.range.days} days
-          </span>
-        }
-      />
-      <div
-        role="img"
-        aria-label={`Revenue chart for the last ${data.range.days} days. Total paid revenue is ${formatCurrency(totalRevenue)} from ${data.kpis.paidOrders} paid orders.`}
-        className="relative rounded-xl border border-border/70 bg-surface/60 px-3 pb-2 pt-6"
-      >
-        <div className="pointer-events-none absolute inset-x-3 top-6 bottom-9 flex flex-col justify-between">
-          <span className="border-t border-dashed border-border/80" />
-          <span className="border-t border-dashed border-border/80" />
-          <span className="border-t border-dashed border-border/80" />
-          <span className="border-t border-border/80" />
-        </div>
-
-        {!hasRevenue ? (
-          <div className="relative flex h-52 items-center justify-center">
-            <p className="rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-muted-foreground shadow-xs">
-              No paid revenue recorded in this period yet.
-            </p>
-          </div>
-        ) : (
-          <div className="relative flex h-52 items-end gap-1 overflow-x-auto pb-0">
-            {series.map((point, index) => {
-              const ratio = point.revenue / maxRevenue;
-              const heightPercent = Math.max(ratio * 100, point.revenue > 0 ? 5 : 1.5);
-              return (
-                <div
-                  key={point.date}
-                  className="group flex h-full min-w-[6px] flex-1 flex-col items-center justify-end"
-                  title={`${formatShortDate(point.date)}: ${formatCurrency(point.revenue)} from ${point.orders} paid order${point.orders === 1 ? "" : "s"}`}
-                >
-                  <motion.div
-                    initial={
-                      prefersReducedMotion ? { scaleY: 1 } : { scaleY: 0 }
-                    }
-                    animate={{ scaleY: 1 }}
-                    transition={{
-                      duration: 0.45,
-                      delay: Math.min(index * 0.012, 0.35),
-                      ease: EASE_OUT_EXPO,
-                    }}
-                    style={{
-                      height: `${heightPercent}%`,
-                      transformOrigin: "bottom",
-                    }}
-                    className={cn(
-                      "w-full max-w-8 rounded-t-md transition-colors",
-                      point.revenue > 0
-                        ? "bg-primary group-hover:bg-primary-hover"
-                        : "bg-muted",
-                    )}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="mt-2 flex h-5 items-center justify-between text-[10px] font-medium text-muted-foreground">
-          {series.length > 0 ? (
-            <>
-              <span>{formatShortDate(series[0].date)}</span>
-              {series.length > 2 ? (
-                <span className="hidden sm:inline">
-                  {formatShortDate(series[Math.floor(series.length / 2)].date)}
-                </span>
-              ) : null}
-              <span>{formatShortDate(series[series.length - 1].date)}</span>
-            </>
-          ) : (
-            <span>No data</span>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-primary" aria-hidden="true" />
-          Paid order revenue
-        </span>
-        <span>
-          {showEvery > 1
-            ? `Hover or focus a bar for daily detail · ${series.length} days`
-            : `${series.length} days`}
-        </span>
-      </div>
-    </Panel>
   );
 }
 
@@ -390,43 +290,80 @@ export default function ManagerOverviewPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={Wallet}
-          label="Revenue"
-          value={formatCurrency(kpis.storeRevenue)}
-          helper={`${formatNumber(kpis.paidOrders)} paid orders · ${formatNumber(kpis.paidUnits)} units`}
-          footnote={`Lifetime paid revenue: ${formatCurrency(kpis.lifetimeRevenue)} across ${formatNumber(kpis.totalPaidOrders)} orders`}
+          icon={Package}
+          label="Total Products"
+          value={formatNumber(kpis.totalProducts)}
+          helper={`${formatNumber(kpis.activeProducts)} active · ${formatNumber(kpis.inactiveProducts)} inactive`}
+          footnote={`Inventory value: ${formatCurrency(kpis.inventoryValue)}`}
           delay={0}
         />
         <StatCard
+          icon={PackageCheck}
+          label="Available Products"
+          value={formatNumber(kpis.inStockCount)}
+          helper={`${formatNumber(kpis.totalStockUnits)} total stock units on hand`}
+          footnote="Products with stock greater than 0"
+          delay={0.04}
+        />
+        <StatCard
+          icon={AlertTriangle}
+          label="Low Stock Products"
+          value={formatNumber(kpis.lowStockCount)}
+          helper="At or below low-stock threshold"
+          footnote="Restock soon to avoid stockouts"
+          delay={0.08}
+        />
+        <StatCard
+          icon={XCircle}
+          label="Out of Stock Products"
+          value={formatNumber(kpis.outOfStockCount)}
+          helper="Products with 0 stock remaining"
+          footnote="Unavailable for new customer orders"
+          delay={0.12}
+        />
+        <StatCard
           icon={ShoppingBag}
-          label="Orders in period"
-          value={formatNumber(kpis.ordersInRange)}
-          helper={`${formatNumber(kpis.pendingOrdersInRange)} pending in this period`}
-          footnote={`${formatNumber(kpis.totalOrders)} total orders · ${formatNumber(kpis.pendingOrders)} currently pending`}
-          delay={0.05}
+          label="Total Orders"
+          value={formatNumber(kpis.totalOrders)}
+          helper={`${formatNumber(kpis.ordersInRange)} orders in last ${dashboard.range.days} days`}
+          footnote="All orders assigned to your store"
+          delay={0.16}
         />
         <StatCard
-          icon={Package}
-          label="Active products"
-          value={formatNumber(kpis.activeProducts)}
-          helper={`${formatNumber(kpis.totalProducts)} total products · ${formatNumber(kpis.inactiveProducts)} inactive`}
-          footnote={`${formatNumber(kpis.inStockCount)} in stock · ${formatNumber(kpis.lowStockCount)} low · ${formatNumber(kpis.outOfStockCount)} out of stock`}
-          delay={0.1}
+          icon={Clock}
+          label="Pending Orders"
+          value={formatNumber(kpis.pendingOrders)}
+          helper={`${formatNumber(kpis.pendingOrdersInRange)} pending in last ${dashboard.range.days} days`}
+          footnote="Awaiting confirmation or cancellation"
+          delay={0.2}
         />
         <StatCard
-          icon={Boxes}
-          label="Inventory value"
-          value={formatCurrency(kpis.inventoryValue)}
-          helper={`${formatNumber(kpis.totalStockUnits)} stock units on hand`}
-          footnote={`${formatNumber(kpis.lowStockCount)} low-stock and ${formatNumber(kpis.outOfStockCount)} out-of-stock products need attention`}
-          delay={0.15}
+          icon={CheckCircle2}
+          label="Completed Orders"
+          value={formatNumber(kpis.ordersByStatus.DELIVERED ?? 0)}
+          helper="Orders marked as delivered"
+          footnote={`${formatNumber(kpis.ordersByStatus.CANCELLED ?? 0)} cancelled orders`}
+          delay={0.24}
         />
+        <StatCard
+          icon={Wallet}
+          label="Total Sales"
+          value={formatCurrency(kpis.lifetimeRevenue)}
+          helper={`${formatCurrency(kpis.storeRevenue)} in last ${dashboard.range.days} days`}
+          footnote={`${formatNumber(kpis.totalPaidOrders)} lifetime paid orders · ${formatNumber(kpis.paidOrders)} in period`}
+          delay={0.28}
+        />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <OrderStatusDonutChart data={dashboard} />
+        <InventoryStatusBarChart data={dashboard} />
       </div>
 
       <Panel>
         <PanelHeading
-          title="Order pipeline"
-          description="Status-wise order counts and payment breakdown for your store."
+          title="Payments by status"
+          description="Payment breakdown across all orders for your store."
           action={
             <Link
               href="/manager/orders"
@@ -437,56 +374,35 @@ export default function ManagerOverviewPage() {
             </Link>
           }
         />
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
-          {ORDER_STATUS_OPTIONS.map((option) => (
-            <div
-              key={option.value}
-              className="rounded-xl border border-border/80 bg-surface/70 px-3 py-2.5"
-            >
-              <p className="text-[11px] font-medium text-muted-foreground">
-                {option.label}
-              </p>
-              <p className="mt-1 text-lg font-bold text-foreground">
-                {formatNumber(kpis.ordersByStatus[option.value] ?? 0)}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-5 border-t border-border pt-4">
-          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Payments by status
-          </p>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            {PAYMENT_STATUS_OPTIONS.map((option) => {
-              const entry = kpis.paymentsByStatus[option.value] ?? {
-                count: 0,
-                amount: 0,
-              };
-              return (
-                <div
-                  key={option.value}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border/70 px-3 py-2"
-                >
-                  <PaymentStatusBadge status={option.value} />
-                  <div className="text-right">
-                    <p className="text-xs font-semibold text-foreground">
-                      {formatNumber(entry.count)} order
-                      {entry.count === 1 ? "" : "s"}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {formatCurrency(entry.amount)}
-                    </p>
-                  </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {PAYMENT_STATUS_OPTIONS.map((option) => {
+            const entry = kpis.paymentsByStatus[option.value] ?? {
+              count: 0,
+              amount: 0,
+            };
+            return (
+              <div
+                key={option.value}
+                className="flex items-center justify-between gap-2 rounded-xl border border-border/70 px-3 py-2"
+              >
+                <PaymentStatusBadge status={option.value} />
+                <div className="text-right">
+                  <p className="text-xs font-semibold text-foreground">
+                    {formatNumber(entry.count)} order
+                    {entry.count === 1 ? "" : "s"}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {formatCurrency(entry.amount)}
+                  </p>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </div>
       </Panel>
 
       <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
-        <RevenueChart data={dashboard} />
+        <RevenueAreaChart data={dashboard} />
 
         <Panel className="min-w-0">
           <PanelHeading
