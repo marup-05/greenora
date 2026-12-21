@@ -83,17 +83,13 @@ function InventoryRow({
   product: Product;
   onUpdated: (product: Product, refreshList: boolean) => void;
 }) {
-  const [stockInput, setStockInput] = useState(String(product.stock));
-  const [thresholdInput, setThresholdInput] = useState(
-    String(product.lowStockThreshold),
-  );
+  const [stockDraft, setStockDraft] = useState<string | null>(null);
+  const [thresholdDraft, setThresholdDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setStockInput(String(product.stock));
-    setThresholdInput(String(product.lowStockThreshold));
-  }, [product.stock, product.lowStockThreshold]);
+  const stockInput = stockDraft ?? String(product.stock);
+  const thresholdInput = thresholdDraft ?? String(product.lowStockThreshold);
 
   const categoryName =
     product.category?.name ??
@@ -143,6 +139,8 @@ function InventoryRow({
         },
       );
       toast.success(`Inventory updated for ${product.name}.`);
+      setStockDraft(null);
+      setThresholdDraft(null);
       onUpdated(data.product, false);
     } catch (saveError) {
       const message = getErrorMessage(saveError);
@@ -218,7 +216,7 @@ function InventoryRow({
             step="1"
             value={stockInput}
             onChange={(event) => {
-              setStockInput(event.target.value);
+              setStockDraft(event.target.value);
               setLocalError(null);
             }}
             disabled={saving}
@@ -242,7 +240,7 @@ function InventoryRow({
             step="1"
             value={thresholdInput}
             onChange={(event) => {
-              setThresholdInput(event.target.value);
+              setThresholdDraft(event.target.value);
               setLocalError(null);
             }}
             disabled={saving}
@@ -282,7 +280,7 @@ export default function ManagerInventoryPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [noStore, setNoStore] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -292,11 +290,27 @@ export default function ManagerInventoryPage() {
   const [categoryId, setCategoryId] = useState("");
   const [stockStatus, setStockStatus] = useState<StockFilter>("all");
   const [sort, setSort] = useState<string>("stock_asc");
-  const [page, setPage] = useState(1);
+  const [pageState, setPageState] = useState({ page: 1, search: "" });
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch]);
+  const page = pageState.search === debouncedSearch ? pageState.page : 1;
+  const setPage = (nextPage: number | ((current: number) => number)) => {
+    setPageState((current) => {
+      const basePage = current.search === debouncedSearch ? current.page : 1;
+      const resolved =
+        typeof nextPage === "function" ? nextPage(basePage) : nextPage;
+      return { page: resolved, search: debouncedSearch };
+    });
+  };
+
+  const requestKey = JSON.stringify([
+    page,
+    debouncedSearch,
+    categoryId,
+    stockStatus,
+    sort,
+    refreshKey,
+  ]);
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -322,10 +336,6 @@ export default function ManagerInventoryPage() {
     const controller = new AbortController();
     let active = true;
 
-    setLoading(true);
-    setError(null);
-    setNoStore(false);
-
     const params = new URLSearchParams();
     params.set("page", String(page));
     params.set("limit", String(PAGE_LIMIT));
@@ -342,6 +352,8 @@ export default function ManagerInventoryPage() {
         if (!active) return;
         setProducts(data.items ?? []);
         setMeta(data.meta);
+        setError(null);
+        setNoStore(false);
       })
       .catch((requestError: unknown) => {
         if (
@@ -357,14 +369,14 @@ export default function ManagerInventoryPage() {
         setError(getErrorMessage(requestError));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(requestKey);
       });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [page, debouncedSearch, categoryId, stockStatus, sort, refreshKey]);
+  }, [page, debouncedSearch, categoryId, stockStatus, sort, refreshKey, requestKey]);
 
   const filtersActive =
     searchInput.trim() !== "" ||

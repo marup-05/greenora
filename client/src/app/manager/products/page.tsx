@@ -75,7 +75,7 @@ export default function ManagerProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [noStore, setNoStore] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -86,14 +86,31 @@ export default function ManagerProductsPage() {
   const [isActive, setIsActive] = useState<ActiveFilter>("all");
   const [stockStatus, setStockStatus] = useState<StockFilter>("all");
   const [sort, setSort] = useState<string>("newest");
-  const [page, setPage] = useState(1);
+  const [pageState, setPageState] = useState({ page: 1, search: "" });
 
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch]);
+  const page = pageState.search === debouncedSearch ? pageState.page : 1;
+  const setPage = (nextPage: number | ((current: number) => number)) => {
+    setPageState((current) => {
+      const basePage = current.search === debouncedSearch ? current.page : 1;
+      const resolved =
+        typeof nextPage === "function" ? nextPage(basePage) : nextPage;
+      return { page: resolved, search: debouncedSearch };
+    });
+  };
+
+  const requestKey = JSON.stringify([
+    page,
+    debouncedSearch,
+    categoryId,
+    isActive,
+    stockStatus,
+    sort,
+    refreshKey,
+  ]);
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,10 +136,6 @@ export default function ManagerProductsPage() {
     const controller = new AbortController();
     let active = true;
 
-    setLoading(true);
-    setError(null);
-    setNoStore(false);
-
     const params = new URLSearchParams();
     params.set("page", String(page));
     params.set("limit", String(PAGE_LIMIT));
@@ -140,6 +153,8 @@ export default function ManagerProductsPage() {
         if (!active) return;
         setProducts(data.items ?? []);
         setMeta(data.meta);
+        setError(null);
+        setNoStore(false);
       })
       .catch((requestError: unknown) => {
         if (
@@ -155,7 +170,7 @@ export default function ManagerProductsPage() {
         setError(getErrorMessage(requestError));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(requestKey);
       });
 
     return () => {
@@ -170,6 +185,7 @@ export default function ManagerProductsPage() {
     stockStatus,
     sort,
     refreshKey,
+    requestKey,
   ]);
 
   const filtersActive =

@@ -377,7 +377,7 @@ function OrderCard({
 export default function ManagerOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [noStore, setNoStore] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -387,24 +387,35 @@ export default function ManagerOrdersPage() {
   const [orderStatus, setOrderStatus] = useState<OrderStatusFilter>("all");
   const [paymentStatus, setPaymentStatus] =
     useState<PaymentStatusFilter>("all");
-  const [page, setPage] = useState(1);
+  const [pageState, setPageState] = useState({ page: 1, search: "" });
 
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [actionState, setActionState] = useState<ActionState | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
   const [cancelReason, setCancelReason] = useState("");
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch]);
+  const page = pageState.search === debouncedSearch ? pageState.page : 1;
+  const setPage = (nextPage: number | ((current: number) => number)) => {
+    setPageState((current) => {
+      const basePage = current.search === debouncedSearch ? current.page : 1;
+      const resolved =
+        typeof nextPage === "function" ? nextPage(basePage) : nextPage;
+      return { page: resolved, search: debouncedSearch };
+    });
+  };
+
+  const requestKey = JSON.stringify([
+    page,
+    debouncedSearch,
+    orderStatus,
+    paymentStatus,
+    refreshKey,
+  ]);
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-
-    setLoading(true);
-    setError(null);
-    setNoStore(false);
 
     const params = new URLSearchParams();
     params.set("page", String(page));
@@ -421,6 +432,8 @@ export default function ManagerOrdersPage() {
         if (!active) return;
         setOrders(data.items ?? []);
         setMeta(data.meta);
+        setError(null);
+        setNoStore(false);
       })
       .catch((requestError: unknown) => {
         if (
@@ -436,14 +449,14 @@ export default function ManagerOrdersPage() {
         setError(getErrorMessage(requestError));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(requestKey);
       });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [page, debouncedSearch, orderStatus, paymentStatus, refreshKey]);
+  }, [page, debouncedSearch, orderStatus, paymentStatus, refreshKey, requestKey]);
 
   const filtersActive =
     searchInput.trim() !== "" ||

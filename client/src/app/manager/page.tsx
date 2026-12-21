@@ -237,19 +237,17 @@ function RevenueChart({ data }: { data: ManagerDashboard }) {
 export default function ManagerOverviewPage() {
   const [days, setDays] = useState<DashboardDays>(30);
   const [dashboard, setDashboard] = useState<ManagerDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [noStore, setNoStore] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const prefersReducedMotion = useReducedMotion();
+  const requestKey = `${days}:${refreshKey}`;
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-
-    setLoading(true);
-    setError(null);
-    setNoStore(false);
 
     apiRequest<ManagerDashboard>(`/dashboards/manager?days=${days}`, {
       signal: controller.signal,
@@ -257,6 +255,8 @@ export default function ManagerOverviewPage() {
       .then((data) => {
         if (!active) return;
         setDashboard(data);
+        setError(null);
+        setNoStore(false);
       })
       .catch((requestError: unknown) => {
         if (
@@ -271,14 +271,14 @@ export default function ManagerOverviewPage() {
         setError(getErrorMessage(requestError));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(requestKey);
       });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [days, refreshKey]);
+  }, [days, refreshKey, requestKey]);
 
   const refresh = () => setRefreshKey((value) => value + 1);
 

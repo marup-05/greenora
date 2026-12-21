@@ -189,7 +189,7 @@ export function ProductForm({ productId }: { productId?: string }) {
   const isEdit = Boolean(productId);
   const router = useRouter();
 
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadKey, setLoadKey] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -199,13 +199,12 @@ export function ProductForm({ productId }: { productId?: string }) {
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const requestKey = `${productId ?? "new"}:${loadKey}`;
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-
-    setLoading(true);
-    setLoadError(null);
 
     const categoriesRequest = apiRequest<{ items: Category[] }>("/categories", {
       signal: controller.signal,
@@ -233,6 +232,7 @@ export function ProductForm({ productId }: { productId?: string }) {
           setForm(EMPTY_FORM);
         }
         setErrors({});
+        setLoadError(null);
       })
       .catch((requestError: unknown) => {
         if (
@@ -245,14 +245,14 @@ export function ProductForm({ productId }: { productId?: string }) {
         setLoadError(getErrorMessage(requestError));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(requestKey);
       });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [productId, loadKey]);
+  }, [productId, loadKey, requestKey]);
 
   const categoryOptions = useMemo(() => {
     const options = [...categories];

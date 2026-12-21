@@ -6,7 +6,6 @@ import { motion, useReducedMotion } from "motion/react";
 import {
   Leaf,
   ShieldCheck,
-  Store,
   Truck,
   ShoppingBasket,
 } from "lucide-react";

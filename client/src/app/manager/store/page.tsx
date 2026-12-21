@@ -113,21 +113,18 @@ export default function ManagerStorePage() {
     phone: "",
     imageUrl: null,
   });
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [noStore, setNoStore] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [errors, setErrors] = useState<StoreFormErrors>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const loading = loadedKey !== refreshKey;
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-
-    setLoading(true);
-    setLoadError(null);
-    setNoStore(false);
 
     apiRequest<{ store: Store }>("/manager/store", {
       signal: controller.signal,
@@ -137,6 +134,8 @@ export default function ManagerStorePage() {
         setStore(data.store);
         setForm(toFormState(data.store));
         setErrors({});
+        setLoadError(null);
+        setNoStore(false);
       })
       .catch((requestError: unknown) => {
         if (
@@ -151,7 +150,7 @@ export default function ManagerStorePage() {
         setLoadError(getErrorMessage(requestError));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(refreshKey);
       });
 
     return () => {

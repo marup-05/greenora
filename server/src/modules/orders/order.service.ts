@@ -107,6 +107,7 @@ export async function getManagerOrderById(
 }
 
 async function restoreOrderStock(
+  storeObjectId: Types.ObjectId,
   order: {
     items: Array<{ productId: Types.ObjectId; quantity: number }>;
   },
@@ -124,7 +125,7 @@ async function restoreOrderStock(
     )
     .map((item) => ({
       updateOne: {
-        filter: { _id: item.productId },
+        filter: { _id: item.productId, storeId: storeObjectId },
         update: { $inc: { stock: item.quantity } },
       },
     }));
@@ -167,7 +168,7 @@ export async function updateManagerOrderStatus(
   };
 
   const previousPaymentStatus = existing.paymentStatus;
-  let previousOrderStatus = currentStatus;
+  const previousOrderStatus = currentStatus;
 
   if (nextStatus === "CANCELLED") {
     setFields.cancelledAt = new Date();
@@ -208,6 +209,7 @@ export async function updateManagerOrderStatus(
   if (nextStatus === "CANCELLED") {
     try {
       await restoreOrderStock(
+        storeObjectId,
         existing as unknown as {
           items: Array<{ productId: Types.ObjectId; quantity: number }>;
         },

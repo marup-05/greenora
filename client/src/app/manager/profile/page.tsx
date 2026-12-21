@@ -80,19 +80,17 @@ function ProfileSkeleton() {
 export default function ManagerProfilePage() {
   const [profile, setProfile] = useState<ManagerProfileResponse | null>(null);
   const [form, setForm] = useState<ProfileFormState>({ name: "", image: null });
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadKey, setLoadKey] = useState(0);
   const [errors, setErrors] = useState<ProfileFormErrors>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const loading = loadedKey !== loadKey;
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-
-    setLoading(true);
-    setLoadError(null);
 
     apiRequest<ManagerProfileResponse>("/manager/profile", {
       signal: controller.signal,
@@ -102,6 +100,7 @@ export default function ManagerProfilePage() {
         setProfile(data);
         setForm(toFormState(data));
         setErrors({});
+        setLoadError(null);
       })
       .catch((requestError: unknown) => {
         if (
@@ -115,7 +114,7 @@ export default function ManagerProfilePage() {
         setLoadError(getErrorMessage(requestError));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(loadKey);
       });
 
     return () => {
