@@ -1,3 +1,4 @@
+
 import cors from "cors";
 import express from "express";
 import { getAuthHandler } from "./config/auth.js";
@@ -16,6 +17,17 @@ app.use(
     credentials: true,
   }),
 );
+
+// Root API welcome route
+app.get("/", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Welcome to Greenora API",
+    status: "Running",
+    version: "1.0.0",
+    documentation: "/api/v1",
+  });
+});
 
 // Mount Better Auth handler BEFORE express.json() so it can read the raw stream.
 app.all("/api/v1/auth/*splat", (req, res) => {
