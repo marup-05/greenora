@@ -165,6 +165,33 @@ export interface AuthUserAccountUpdates {
   storeId?: string | null;
 }
 
+export interface AuthUserProfileUpdates {
+  name?: string;
+  image?: string | null;
+}
+
+export async function updateAuthUserProfile(
+  userId: string,
+  updates: AuthUserProfileUpdates,
+): Promise<AuthUserRecord | null> {
+  if (!Types.ObjectId.isValid(userId)) {
+    return null;
+  }
+
+  const $set: Record<string, unknown> = { updatedAt: new Date() };
+
+  if (updates.name !== undefined) $set.name = updates.name;
+  if (updates.image !== undefined) $set.image = updates.image;
+
+  const doc = await getUsersCollection().findOneAndUpdate(
+    { _id: new Types.ObjectId(userId) },
+    { $set },
+    { returnDocument: "after" },
+  );
+
+  return doc ? toAuthUserRecord(doc as RawAuthUser) : null;
+}
+
 export async function updateAuthUserAccount(
   userId: string,
   updates: AuthUserAccountUpdates,

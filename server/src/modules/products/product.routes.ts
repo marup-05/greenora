@@ -10,6 +10,7 @@ import {
   deleteProductHandler,
   getProductHandler,
   listAdminProductsHandler,
+  listManagerProductsHandler,
   listProductsHandler,
   updateProductHandler,
 } from "./product.controller.js";
@@ -43,3 +44,12 @@ export const adminProductsRouter = Router();
 adminProductsRouter.use(requireAuth, requireRole("ADMIN"));
 adminProductsRouter.get("/", listAdminProductsHandler);
 adminProductsRouter.post("/", createAdminProductHandler);
+
+export const managerProductsRouter = Router();
+
+managerProductsRouter.use(
+  requireAuth,
+  requireRole("MANAGER"),
+  requireManagerStore,
+);
+managerProductsRouter.get("/", listManagerProductsHandler);

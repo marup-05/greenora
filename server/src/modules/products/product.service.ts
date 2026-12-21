@@ -11,6 +11,7 @@ import type {
   AdminCreateProductInput,
   AdminProductListQuery,
   CreateProductInput,
+  ManagerProductListQuery,
   ProductListQuery,
   UpdateProductInput,
 } from "./product.validation.js";
@@ -25,6 +26,13 @@ const SORT_MAP: Record<string, Record<string, 1 | -1>> = {
   price_asc: { effectivePrice: 1, _id: 1 },
   price_desc: { effectivePrice: -1, _id: -1 },
   discount_desc: { discountPercent: -1, _id: -1 },
+};
+
+const MANAGER_SORT_MAP: Record<string, Record<string, 1 | -1>> = {
+  ...SORT_MAP,
+  name_asc: { name: 1, _id: 1 },
+  stock_asc: { stock: 1, _id: 1 },
+  stock_desc: { stock: -1, _id: -1 },
 };
 
 interface LooseRecord {
@@ -233,6 +241,65 @@ export async function listAdminProducts(query: AdminProductListQuery) {
     return emptyProductResult(query.page, query.limit);
   }
   return runProductList(filter, query);
+}
+
+/**
+ * Manager-scoped product listing for the assigned store, including inactive
+ * products and inventory/stock filters. The storeId always comes from the
+ * authenticated manager's verified store assignment, never from the query.
+ */
+export async function listManagerProducts(
+  user: AuthenticatedUser,
+  query: ManagerProductListQuery,
+) {
+  const store = await getAssignedStoreForManager(user.id, user.storeId, false);
+
+  const filter: QueryFilter<Product> = {
+    storeId: store._id,
+  };
+
+  if (query.search) {
+    filter.name = new RegExp(escapeRegex(query.search), "i");
+  }
+
+  if (query.categoryId) {
+    filter.categoryId = new Types.ObjectId(query.categoryId);
+  }
+
+  if (query.isActive !== undefined) {
+    filter.isActive = query.isActive === "true";
+  }
+
+  if (query.stockStatus === "out_of_stock") {
+    filter.stock = 0;
+  } else if (query.stockStatus === "in_stock") {
+    filter.stock = { $gt: 0 };
+  } else if (query.stockStatus === "low_stock") {
+    filter.stock = { $gt: 0 };
+    filter.$expr = { $lte: ["$stock", "$lowStockThreshold"] };
+  }
+
+  const skip = (query.page - 1) * query.limit;
+  const sort = MANAGER_SORT_MAP[query.sort] ?? MANAGER_SORT_MAP.newest;
+
+  const [docs, totalProducts] = await Promise.all([
+    ProductModel.find(filter)
+      .sort(sort)
+      .skip(skip)
+      .limit(query.limit)
+      .select("-__v")
+      .populate(PRODUCT_POPULATE)
+      .lean(),
+    ProductModel.countDocuments(filter),
+  ]);
+
+  return {
+    items: docs.map((doc) => serializeProduct(doc as LooseRecord)),
+    meta: {
+      ...buildPaginationMeta(totalProducts, query.page, query.limit),
+      totalProducts,
+    },
+  };
 }
 
 export async function getProductByIdForUser(

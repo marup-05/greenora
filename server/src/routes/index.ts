@@ -3,8 +3,11 @@ import { authStatusRouter } from "../modules/auth/auth.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
 import { uploadsRouter } from "../modules/uploads/uploads.routes.js";
 import { categoriesRouter, adminCategoriesRouter } from "../modules/categories/category.routes.js";
-import { productsRouter, adminProductsRouter } from "../modules/products/product.routes.js";
+import { productsRouter, adminProductsRouter, managerProductsRouter } from "../modules/products/product.routes.js";
 import { adminUsersRouter } from "../modules/users/user.routes.js";
+import { dashboardsRouter } from "../modules/dashboards/dashboard.routes.js";
+import { managerOrdersRouter } from "../modules/orders/order.routes.js";
+import { managerProfileRouter } from "../modules/profile/manager-profile.routes.js";
 import {
   storesRouter,
   adminStoresRouter,
@@ -17,6 +20,10 @@ apiRouter.use("/health", healthRouter);
 apiRouter.use("/uploads", uploadsRouter);
 apiRouter.use("/stores", storesRouter);
 apiRouter.use("/manager/store", managerStoreRouter);
+apiRouter.use("/manager/profile", managerProfileRouter);
+apiRouter.use("/manager/products", managerProductsRouter);
+apiRouter.use("/manager/orders", managerOrdersRouter);
+apiRouter.use("/dashboards", dashboardsRouter);
 apiRouter.use("/admin/stores", adminStoresRouter);
 apiRouter.use("/categories", categoriesRouter);
 apiRouter.use("/admin/categories", adminCategoriesRouter);

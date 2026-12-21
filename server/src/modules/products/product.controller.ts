@@ -6,6 +6,7 @@ import {
   deleteProductForUser,
   getProductByIdForUser,
   listAdminProducts,
+  listManagerProducts,
   listPublicProducts,
   updateProductForUser,
 } from "./product.service.js";
@@ -13,6 +14,7 @@ import {
   adminCreateProductSchema,
   adminProductListQuerySchema,
   createProductSchema,
+  managerProductListQuerySchema,
   productIdParamSchema,
   productListQuerySchema,
   updateProductSchema,
@@ -98,6 +100,19 @@ export async function listAdminProductsHandler(
     "Invalid product query parameters",
   );
   const data = await listAdminProducts(query);
+  res.status(200).json({ success: true, data });
+}
+
+export async function listManagerProductsHandler(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const query = parseInput(
+    managerProductListQuerySchema,
+    req.query,
+    "Invalid product query parameters",
+  );
+  const data = await listManagerProducts(req.auth!.user, query);
   res.status(200).json({ success: true, data });
 }
 

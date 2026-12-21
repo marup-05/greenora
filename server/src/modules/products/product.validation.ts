@@ -8,6 +8,19 @@ export const PRODUCT_SORTS = [
   "discount_desc",
 ] as const;
 
+export const MANAGER_PRODUCT_SORTS = [
+  ...PRODUCT_SORTS,
+  "name_asc",
+  "stock_asc",
+  "stock_desc",
+] as const;
+
+export const MANAGER_STOCK_FILTERS = [
+  "in_stock",
+  "low_stock",
+  "out_of_stock",
+] as const;
+
 const productNameSchema = z
   .string()
   .trim()
@@ -107,6 +120,16 @@ export const adminProductListQuerySchema = z
   })
   .refine(hasValidPriceRange, priceRangeMessage);
 
+export const managerProductListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(8),
+  search: z.string().trim().max(100).optional(),
+  categoryId: objectIdSchema.optional(),
+  isActive: z.enum(["true", "false"]).optional(),
+  stockStatus: z.enum(MANAGER_STOCK_FILTERS).optional(),
+  sort: z.enum(MANAGER_PRODUCT_SORTS).default("newest"),
+});
+
 export const createProductSchema = z.object({
   name: productNameSchema,
   description: productDescriptionSchema,
@@ -136,6 +159,9 @@ export const updateProductSchema = createProductSchema
 export type ProductListQuery = z.infer<typeof productListQuerySchema>;
 export type AdminProductListQuery = z.infer<
   typeof adminProductListQuerySchema
+>;
+export type ManagerProductListQuery = z.infer<
+  typeof managerProductListQuerySchema
 >;
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type AdminCreateProductInput = z.infer<
