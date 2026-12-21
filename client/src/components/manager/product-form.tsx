@@ -28,10 +28,10 @@ import {
   textareaClass,
 } from "@/components/manager/manager-ui";
 import {
+  ApiError,
   apiRequest,
   getErrorMessage,
   getFieldErrors,
-  isNoStoreError,
 } from "@/lib/api";
 import type { Category, Product, Store } from "@/lib/manager-types";
 import { cn } from "@/lib/utils";
@@ -256,7 +256,9 @@ export function ProductForm({ productId }: { productId?: string }) {
         return {
           store: null as Store | null,
           error: getErrorMessage(requestError),
-          noStore: isNoStoreError(requestError),
+          noStore:
+            requestError instanceof ApiError &&
+            requestError.errorCode === "NO_ASSIGNED_STORE",
         };
       });
     const productRequest = productId
@@ -550,7 +552,7 @@ export function ProductForm({ productId }: { productId?: string }) {
         }
       />
 
-      {storeError && !assignedStore && !product?.store ? (
+      {storeError && !storeMissing && !assignedStore && !product?.store ? (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
@@ -602,40 +604,105 @@ export function ProductForm({ productId }: { productId?: string }) {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Store name"
-                htmlFor="product-store-name"
-                error={
-                  !assignedStore && !product?.store && storeError
-                    ? storeError
-                    : undefined
-                }
-                hint="Products are automatically assigned to your managed store."
-                className="sm:col-span-2"
-              >
-                <input
-                  id="product-store-name"
-                  type="text"
-                  value={
-                    assignedStore?.name ??
-                    product?.store?.name ??
-                    ""
-                  }
-                  placeholder={
-                    storeError
-                      ? "Store unavailable"
-                      : "No assigned store found"
-                  }
-                  readOnly
-                  disabled
-                  className={inputClass}
-                  aria-describedby={
+              {!isEdit && !assignedStore && storeMissing ? (
+                <Field
+                  label="Store name"
+                  htmlFor="product-store-name"
+                  required
+                  error={storeNameError ?? undefined}
+                  hint="Create your store once to start adding products. This store will be reused automatically for future products."
+                  className="sm:col-span-2"
+                >
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="relative flex-1">
+                      <StoreIcon
+                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="product-store-name"
+                        type="text"
+                        value={storeName}
+                        onChange={(event) => {
+                          setStoreName(event.target.value);
+                          if (storeNameError) setStoreNameError(null);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            void handleCreateStore();
+                          }
+                        }}
+                        placeholder="Enter your store name"
+                        maxLength={100}
+                        disabled={creatingStore || submitting}
+                        className={cn(inputClass, "pl-9")}
+                        aria-invalid={Boolean(storeNameError)}
+                        aria-describedby={
+                          storeNameError
+                            ? "product-store-name-error"
+                            : "product-store-name-hint"
+                        }
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={() => void handleCreateStore()}
+                      disabled={
+                        creatingStore ||
+                        submitting ||
+                        storeName.trim().length < 2
+                      }
+                      className={cn(buttonPrimaryClass, "shrink-0")}
+                    >
+                      {creatingStore ? (
+                        <Loader2
+                          className="size-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <StoreIcon className="size-4" aria-hidden="true" />
+                      )}
+                      {creatingStore ? "Creating store..." : "Create store"}
+                    </Button>
+                  </div>
+                </Field>
+              ) : (
+                <Field
+                  label="Store name"
+                  htmlFor="product-store-name"
+                  error={
                     !assignedStore && !product?.store && storeError
-                      ? "product-store-name-error"
-                      : "product-store-name-hint"
+                      ? storeError
+                      : undefined
                   }
-                />
-              </Field>
+                  hint="Products are automatically assigned to your managed store."
+                  className="sm:col-span-2"
+                >
+                  <input
+                    id="product-store-name"
+                    type="text"
+                    value={
+                      assignedStore?.name ??
+                      product?.store?.name ??
+                      ""
+                    }
+                    placeholder={
+                      storeError
+                        ? "Store unavailable"
+                        : "No assigned store found"
+                    }
+                    readOnly
+                    disabled
+                    className={inputClass}
+                    aria-describedby={
+                      !assignedStore && !product?.store && storeError
+                        ? "product-store-name-error"
+                        : "product-store-name-hint"
+                    }
+                  />
+                </Field>
+              )}
 
               <Field
                 label="Product name"
