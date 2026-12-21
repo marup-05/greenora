@@ -193,12 +193,22 @@ function LoginForm() {
           </motion.div>
 
           <motion.div {...fieldMotion(0.12)} className="space-y-1.5">
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium text-foreground"
-            >
-              Password
-            </label>
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="login-password"
+                className="block text-sm font-medium text-foreground"
+              >
+                Password
+              </label>
+
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="text-xs font-medium text-primary transition-colors hover:text-primary-hover hover:underline"
+              >
+                Forgot Password?
+              </button>
+            </div>
 
             <div className="relative">
               <input
