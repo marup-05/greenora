@@ -26,15 +26,17 @@ interface RawAuthUser {
 }
 
 function getUsersCollection() {
-  const db = mongoose.connection.db;
-  if (!db) {
+  if (mongoose.connection.readyState !== 1) {
     throw new AppError(
       503,
       "DATABASE_UNAVAILABLE",
       "Database connection is not ready.",
     );
   }
-  return db.collection("user");
+
+  // Better Auth is configured against the "greenora" database
+  // (see server/src/config/auth.ts). Always read/write the same database.
+  return mongoose.connection.getClient().db("greenora").collection("user");
 }
 
 function toAuthUserRecord(doc: RawAuthUser): AuthUserRecord {
