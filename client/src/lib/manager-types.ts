@@ -4,9 +4,9 @@ export interface ManagerProfileUser {
   id: string;
   name: string;
   email: string;
-  image: string | null;
-  role: UserRole;
-  isActive: boolean;
+  image: string | null;                        
+  role: UserRole;                     
+  isActive: boolean;                         
   storeId: string | null;
 }
 
@@ -19,12 +19,12 @@ export interface ManagerStoreSummary {
   phone: string | null;
   imageUrl: string | null;
   status: StoreStatus;
-}
+}                          
 
 export interface ManagerProfileResponse {
   user: ManagerProfileUser;
   store: ManagerStoreSummary | null;
-}
+}                       
 
 export type StoreStatus = "PENDING" | "ACTIVE" | "INACTIVE";
 export type DashboardDays = 7 | 30 | 90;

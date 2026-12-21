@@ -1,10 +1,10 @@
 import mongoose, { Types } from "mongoose";
 import { AppError } from "./app-error.js";
-import { escapeRegex } from "./slug.js";
+import { escapeRegex } from "./slug.js";                    
 
 export const AUTH_USER_ROLES = ["CUSTOMER", "MANAGER", "ADMIN"] as const;
 export type AuthUserRole = (typeof AUTH_USER_ROLES)[number];
-
+                            
 export interface AuthUserRecord {
   id: string;
   name: string | null;
