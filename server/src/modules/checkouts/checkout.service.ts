@@ -38,7 +38,7 @@ function getStripeClient(): Stripe {
     throw new AppError(
       503,
       "STRIPE_NOT_CONFIGURED",
-      "Stripe payments are not configured on this server yet. Please set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET.",
+      "Stripe payments are not configured on this server yet. Please set STRIPE_SECRET_KEY.",
     );
   }
   if (!stripeClient) {
@@ -675,168 +675,166 @@ export async function cancelPendingCheckoutForCustomer(
   return getCheckoutGroupForCustomer(user, groupId);
 }
 
-export async function handleStripeWebhookEvent(
-  rawBody: Buffer,
-  signature: string | undefined,
+export async function verifyStripeCheckoutSession(
+  user: AuthenticatedUser,
+  checkoutGroupId: string,
+  sessionId: string,
 ) {
-  if (!env.stripeWebhookSecret) {
-    throw new AppError(
-      503,
-      "STRIPE_WEBHOOK_NOT_CONFIGURED",
-      "Stripe webhook secret is not configured.",
-    );
+  const customerId = new Types.ObjectId(user.id);
+  const group = await CheckoutGroupModel.findOne({
+    _id: new Types.ObjectId(checkoutGroupId),
+    customerId,
+  }).lean();
+
+  if (!group) {
+    throw new AppError(404, "CHECKOUT_NOT_FOUND", "Checkout not found");
   }
-  if (!signature) {
+
+  if (group.paymentMethod !== "STRIPE") {
     throw new AppError(
       400,
-      "MISSING_STRIPE_SIGNATURE",
-      "Missing Stripe-Signature header.",
+      "CHECKOUT_NOT_STRIPE",
+      "This checkout does not use Stripe payment.",
+    );
+  }
+
+  const payment = await PaymentModel.findOne({ checkoutGroupId: group._id })
+    .select("+stripeCheckoutSessionId")
+    .lean();
+
+  if (!payment) {
+    throw new AppError(404, "PAYMENT_NOT_FOUND", "Payment record not found");
+  }
+
+  // Idempotent return for already-processed or terminal payments.
+  if (payment.status !== "PENDING") {
+    return getCheckoutGroupForCustomer(user, checkoutGroupId);
+  }
+
+  if (
+    payment.stripeCheckoutSessionId &&
+    payment.stripeCheckoutSessionId !== sessionId
+  ) {
+    throw new AppError(
+      400,
+      "STRIPE_SESSION_MISMATCH",
+      "Checkout session does not match this order.",
     );
   }
 
   const stripe = getStripeClient();
-  let event: Stripe.Event;
-  try {
-    event = stripe.webhooks.constructEvent(
-      rawBody,
-      signature,
-      env.stripeWebhookSecret,
-    );
-  } catch {
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+
+  const refGroupId =
+    session.metadata?.checkoutGroupId || session.client_reference_id;
+  if (!refGroupId || refGroupId !== checkoutGroupId) {
     throw new AppError(
       400,
-      "INVALID_STRIPE_SIGNATURE",
-      "Invalid Stripe webhook signature.",
+      "STRIPE_SESSION_MISMATCH",
+      "Checkout session does not match this order.",
     );
   }
 
   if (
-    event.type === "checkout.session.completed" ||
-    event.type === "checkout.session.async_payment_succeeded"
+    session.metadata?.customerId &&
+    session.metadata.customerId !== user.id
   ) {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const isPaid =
-      event.type === "checkout.session.async_payment_succeeded" ||
-      session.payment_status === "paid";
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      "You are not authorized to verify this checkout session.",
+    );
+  }
 
-    if (!isPaid) {
-      return { received: true, handled: "awaiting_async_payment" };
-    }
+  if (session.status === "expired") {
+    await failOrCancelCheckoutGroup(
+      group._id,
+      "EXPIRED",
+      "CANCELLED",
+      "SESSION_EXPIRED",
+      null,
+      session.id,
+    );
+    return getCheckoutGroupForCustomer(user, checkoutGroupId);
+  }
 
-    const groupIdStr =
-      session.metadata?.checkoutGroupId || session.client_reference_id;
-    if (!groupIdStr || !Types.ObjectId.isValid(groupIdStr)) {
-      return { received: true, handled: "missing_group_id" };
-    }
+  if (session.payment_status !== "paid") {
+    return getCheckoutGroupForCustomer(user, checkoutGroupId);
+  }
 
-    const checkoutGroupId = new Types.ObjectId(groupIdStr);
-    const payment = await PaymentModel.findOne({ checkoutGroupId }).lean();
-    if (!payment || payment.status !== "PENDING") {
-      return { received: true, handled: "already_processed" };
-    }
+  const expectedAmount = Math.round(payment.amount * 100);
+  if (
+    typeof session.amount_total !== "number" ||
+    session.amount_total !== expectedAmount
+  ) {
+    throw new AppError(
+      400,
+      "AMOUNT_MISMATCH",
+      "Payment amount does not match checkout total.",
+    );
+  }
 
-    const expectedAmount = Math.round(payment.amount * 100);
-    if (
-      typeof session.amount_total !== "number" ||
-      session.amount_total !== expectedAmount
-    ) {
-      return { received: true, handled: "amount_mismatch" };
-    }
+  if (
+    typeof session.currency !== "string" ||
+    session.currency.toLowerCase() !== payment.currency.toLowerCase()
+  ) {
+    throw new AppError(
+      400,
+      "CURRENCY_MISMATCH",
+      "Payment currency does not match checkout currency.",
+    );
+  }
 
-    if (
-      typeof session.currency !== "string" ||
-      session.currency.toLowerCase() !== payment.currency.toLowerCase()
-    ) {
-      return { received: true, handled: "currency_mismatch" };
-    }
+  const paymentIntentId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : session.payment_intent?.id;
 
-    const paymentIntentId =
-      typeof session.payment_intent === "string"
-        ? session.payment_intent
-        : session.payment_intent?.id;
-
-    const updatedPayment = await PaymentModel.findOneAndUpdate(
-      { _id: payment._id, status: "PENDING" },
-      {
-        $set: {
-          status: "PAID",
-          paidAt: new Date(),
-          stripeEventId: event.id,
-          ...(paymentIntentId
-            ? { stripePaymentIntentId: paymentIntentId }
-            : {}),
-        },
+  // Atomic PENDING -> PAID transition prevents duplicate processing.
+  const updatedPayment = await PaymentModel.findOneAndUpdate(
+    { _id: payment._id, status: "PENDING" },
+    {
+      $set: {
+        status: "PAID",
+        paidAt: new Date(),
+        ...(paymentIntentId
+          ? { stripePaymentIntentId: paymentIntentId }
+          : {}),
       },
-      { new: true },
-    ).lean();
+    },
+    { new: true },
+  ).lean();
 
-    if (!updatedPayment) {
-      return { received: true, handled: "already_processed" };
-    }
-
-    await CheckoutGroupModel.updateOne(
-      { _id: checkoutGroupId },
-      { $set: { status: "CONFIRMED" } },
-    );
-
-    await OrderModel.updateMany(
-      { checkoutGroupId },
-      { $set: { paymentStatus: "PAID" } },
-    );
-
-    await TransactionModel.create({
-      paymentId: payment._id,
-      checkoutGroupId,
-      customerId: payment.customerId,
-      transactionId: payment.transactionId,
-      method: "STRIPE",
-      type: "PAYMENT",
-      stripeObjectId: paymentIntentId ?? session.id,
-      amount: payment.amount,
-      status: "PAID",
-    });
-
-    await CartModel.updateOne(
-      { customerId: payment.customerId },
-      { $set: { items: [] } },
-    );
-
-    return { received: true, handled: "paid" };
+  if (!updatedPayment) {
+    return getCheckoutGroupForCustomer(user, checkoutGroupId);
   }
 
-  if (event.type === "checkout.session.async_payment_failed") {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const groupIdStr =
-      session.metadata?.checkoutGroupId || session.client_reference_id;
-    if (groupIdStr && Types.ObjectId.isValid(groupIdStr)) {
-      await failOrCancelCheckoutGroup(
-        new Types.ObjectId(groupIdStr),
-        "FAILED",
-        "FAILED",
-        "ASYNC_PAYMENT_FAILED",
-        event.id,
-        session.id,
-      );
-    }
-    return { received: true, handled: "failed" };
-  }
+  await CheckoutGroupModel.updateOne(
+    { _id: group._id },
+    { $set: { status: "CONFIRMED" } },
+  );
 
-  if (event.type === "checkout.session.expired") {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const groupIdStr =
-      session.metadata?.checkoutGroupId || session.client_reference_id;
-    if (groupIdStr && Types.ObjectId.isValid(groupIdStr)) {
-      await failOrCancelCheckoutGroup(
-        new Types.ObjectId(groupIdStr),
-        "EXPIRED",
-        "CANCELLED",
-        "SESSION_EXPIRED",
-        event.id,
-        session.id,
-      );
-    }
-    return { received: true, handled: "expired" };
-  }
+  await OrderModel.updateMany(
+    { checkoutGroupId: group._id },
+    { $set: { paymentStatus: "PAID" } },
+  );
 
-  return { received: true, handled: "ignored" };
+  await TransactionModel.create({
+    paymentId: payment._id,
+    checkoutGroupId: group._id,
+    customerId: payment.customerId,
+    transactionId: payment.transactionId,
+    method: "STRIPE",
+    type: "PAYMENT",
+    stripeObjectId: paymentIntentId ?? session.id,
+    amount: payment.amount,
+    status: "PAID",
+  });
+
+  await CartModel.updateOne(
+    { customerId: payment.customerId },
+    { $set: { items: [] } },
+  );
+
+  return getCheckoutGroupForCustomer(user, checkoutGroupId);
 }

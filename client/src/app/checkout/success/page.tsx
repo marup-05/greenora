@@ -20,6 +20,7 @@ import type { OrderPaymentStatus } from "@/lib/manager-types";
 function CheckoutSuccessContent() {
   const searchParams = useSearchParams();
   const groupId = searchParams.get("groupId");
+  const sessionId = searchParams.get("session_id");
   const { clearCart } = useCart();
 
   const [data, setData] = useState<CheckoutResponse | null>(null);
@@ -32,7 +33,14 @@ function CheckoutSuccessContent() {
     if (!groupId) return;
     let active = true;
 
-    apiRequest<CheckoutResponse>(`/checkouts/${groupId}`)
+    const request = sessionId
+      ? apiRequest<CheckoutResponse>("/payments/stripe/verify-session", {
+          method: "POST",
+          body: { checkoutGroupId: groupId, sessionId },
+        })
+      : apiRequest<CheckoutResponse>(`/checkouts/${groupId}`);
+
+    request
       .then((result) => {
         if (!active) return;
         setData(result);
@@ -53,7 +61,7 @@ function CheckoutSuccessContent() {
     return () => {
       active = false;
     };
-  }, [groupId, clearCart]);
+  }, [groupId, sessionId, clearCart]);
 
   if (loading) {
     return (
@@ -124,7 +132,7 @@ function CheckoutSuccessContent() {
             ? "Thank you! Your order has been placed and your cart has been cleared."
             : isFailed
               ? "No charge was completed. Your reserved stock has been released."
-              : "We are waiting for Stripe webhook confirmation. Please check My Orders in a moment."}
+              : "We are still confirming your payment with Stripe. Please check My Orders in a moment."}
         </p>
       </div>
 

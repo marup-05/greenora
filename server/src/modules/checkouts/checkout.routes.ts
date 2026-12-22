@@ -5,6 +5,7 @@ import {
   createCheckoutHandler,
   createStripeSessionHandler,
   getCheckoutGroupHandler,
+  verifyStripeSessionHandler,
 } from "./checkout.controller.js";
 
 export const checkoutsRouter = Router();
@@ -21,4 +22,10 @@ paymentsRouter.post(
   requireAuth,
   requireRole("CUSTOMER"),
   createStripeSessionHandler,
+);
+paymentsRouter.post(
+  "/stripe/verify-session",
+  requireAuth,
+  requireRole("CUSTOMER"),
+  verifyStripeSessionHandler,
 );

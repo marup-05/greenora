@@ -5,12 +5,13 @@ import {
   createCheckout,
   createOrReuseStripeSession,
   getCheckoutGroupForCustomer,
-  handleStripeWebhookEvent,
+  verifyStripeCheckoutSession,
 } from "./checkout.service.js";
 import {
   checkoutGroupIdParamSchema,
   createCheckoutSchema,
   createStripeSessionSchema,
+  verifyStripeSessionSchema,
 } from "./checkout.validation.js";
 
 export async function createCheckoutHandler(
@@ -73,16 +74,19 @@ export async function createStripeSessionHandler(
   res.status(200).json({ success: true, data });
 }
 
-export async function stripeWebhookHandler(
+export async function verifyStripeSessionHandler(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const signature = req.headers["stripe-signature"];
-  const sigHeader = Array.isArray(signature) ? signature[0] : signature;
-  const rawBody = Buffer.isBuffer(req.body)
-    ? req.body
-    : Buffer.from(typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {}));
-
-  const result = await handleStripeWebhookEvent(rawBody, sigHeader);
-  res.status(200).json(result);
+  const { checkoutGroupId, sessionId } = parseInput(
+    verifyStripeSessionSchema,
+    req.body,
+    "Invalid Stripe verification request",
+  );
+  const data = await verifyStripeCheckoutSession(
+    req.auth!.user,
+    checkoutGroupId,
+    sessionId,
+  );
+  res.status(200).json({ success: true, data });
 }

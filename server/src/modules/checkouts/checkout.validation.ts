@@ -50,4 +50,13 @@ export const createStripeSessionSchema = z.object({
   checkoutGroupId: objectIdSchema,
 });
 
+export const verifyStripeSessionSchema = z.object({
+  checkoutGroupId: objectIdSchema,
+  sessionId: z
+    .string()
+    .trim()
+    .min(1, "Stripe session id is required")
+    .max(255, "Stripe session id is too long"),
+});
+
 export type CreateCheckoutInput = z.infer<typeof createCheckoutSchema>;

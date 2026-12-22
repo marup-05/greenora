@@ -62,7 +62,6 @@ export const env = {
     process.env.SMTP_FROM?.trim() ?? "Greenora <no-reply@greenora.local>",
 
   stripeSecretKey: process.env.STRIPE_SECRET_KEY?.trim() ?? "",
-  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET?.trim() ?? "",
 
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() ?? "",
 } as const;

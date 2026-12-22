@@ -11,7 +11,6 @@ import {
   securityHeaders,
 } from "./middlewares/security.middleware.js";
 import { apiRouter } from "./routes/index.js";
-import { stripeWebhookHandler } from "./modules/checkouts/checkout.controller.js";
 
 export const app = express();
 
@@ -40,13 +39,6 @@ app.get("/", (_req, res) => {
 app.all("/api/v1/auth/*splat", authRateLimiter, (req, res) => {
   return getAuthHandler()(req, res);
 });
-
-// Stripe webhook MUST receive raw JSON body BEFORE express.json().
-app.post(
-  "/api/v1/payments/stripe/webhook",
-  express.raw({ type: "application/json" }),
-  stripeWebhookHandler,
-);
 
 app.use(express.json({ limit: "1mb" }));
 
