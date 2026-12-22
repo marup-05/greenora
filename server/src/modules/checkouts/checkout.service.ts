@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { Types } from "mongoose";
 import { env } from "../../config/env.js";
 import type { AuthenticatedUser } from "../../middlewares/auth.middleware.js";
+import { CartModel } from "../../models/cart.model.js";
 import { CheckoutGroupModel } from "../../models/checkout-group.model.js";
 import { OrderModel } from "../../models/order.model.js";
 import { PaymentModel } from "../../models/payment.model.js";
@@ -794,6 +795,11 @@ export async function handleStripeWebhookEvent(
       amount: payment.amount,
       status: "PAID",
     });
+
+    await CartModel.updateOne(
+      { customerId: payment.customerId },
+      { $set: { items: [] } },
+    );
 
     return { received: true, handled: "paid" };
   }

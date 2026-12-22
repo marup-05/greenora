@@ -11,6 +11,7 @@ import {
   customerOrdersRouter,
   managerOrdersRouter,
 } from "../modules/orders/order.routes.js";
+import { cartRouter } from "../modules/cart/cart.routes.js";
 import {
   checkoutsRouter,
   paymentsRouter,
@@ -42,6 +43,7 @@ apiRouter.use("/admin/products", adminProductsRouter);
 apiRouter.use("/admin/users", adminUsersRouter);
 apiRouter.use("/admin/transactions", adminTransactionsRouter);
 apiRouter.use("/orders", customerOrdersRouter);
+apiRouter.use("/cart", cartRouter);
 apiRouter.use("/checkouts", checkoutsRouter);
 apiRouter.use("/payments", paymentsRouter);
 apiRouter.use("/", authStatusRouter);
