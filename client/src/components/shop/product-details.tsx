@@ -10,12 +10,16 @@ import {
   ImageOff,
   Loader2,
   MapPin,
+  Minus,
   Package,
+  Plus,
   RefreshCw,
+  ShoppingCart,
   Store as StoreIcon,
   Tag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCart } from "@/components/cart/cart-provider";
 import { ApiError, apiRequest, getErrorMessage } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { formatCurrency } from "@/lib/format";
@@ -33,6 +37,7 @@ export function ProductDetails({ productId }: { productId: string }) {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const { addItem, getItemQuantity } = useCart();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -40,6 +45,14 @@ export function ProductDetails({ productId }: { productId: string }) {
   const [notFound, setNotFound] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+  const [selectedQty, setSelectedQty] = useState(1);
+
+  const inCartQuantity = product ? getItemQuantity(product._id) : 0;
+  const remainingStock = product
+    ? Math.max(0, product.stock - inCartQuantity)
+    : 0;
+  const clampedQty =
+    remainingStock > 0 ? Math.min(Math.max(1, selectedQty), remainingStock) : 1;
 
   const requestKey = `${productId}:${reloadToken}`;
   const loading = loadedKey !== requestKey;
@@ -184,13 +197,22 @@ export function ProductDetails({ productId }: { productId: string }) {
           </div>
         ) : (
           <motion.article
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: EASE }}
-            className="grid gap-6 rounded-3xl border border-border bg-card p-5 shadow-xs lg:grid-cols-2 lg:gap-10 lg:p-8"
+            transition={{ duration: 0.32, ease: EASE }}
+            className="grid gap-8 rounded-3xl border border-border/80 bg-card p-5 shadow-xs sm:p-7 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12 lg:p-10"
           >
             {/* Image */}
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-surface">
+            <motion.div
+              initial={
+                prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }
+              }
+              animate={
+                prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }
+              }
+              transition={{ duration: 0.38, delay: 0.05, ease: EASE }}
+              className="relative aspect-[4/3] w-full self-start overflow-hidden rounded-2xl border border-border/80 bg-surface"
+            >
               {product.imageUrl && !imageFailed ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -198,7 +220,7 @@ export function ProductDetails({ productId }: { productId: string }) {
                   alt={product.name}
                   referrerPolicy="no-referrer"
                   onError={() => setImageFailed(true)}
-                  className="size-full object-cover"
+                  className="size-full object-cover transition-transform duration-500 ease-out hover:scale-[1.02]"
                 />
               ) : (
                 <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -208,21 +230,26 @@ export function ProductDetails({ productId }: { productId: string }) {
               )}
 
               {product.discountPercent > 0 ? (
-                <span className="absolute top-4 left-4 inline-flex items-center rounded-full bg-destructive px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                <span className="absolute top-4 left-4 inline-flex items-center rounded-full bg-destructive px-3 py-1 text-xs font-semibold tracking-wide text-white shadow-sm">
                   -{formatDiscount(product.discountPercent)} OFF
                 </span>
               ) : null}
-            </div>
+            </motion.div>
 
             {/* Info */}
-            <div className="flex flex-col">
+            <motion.div
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.34, delay: 0.1, ease: EASE }}
+              className="flex flex-col"
+            >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                <span className="inline-flex rounded-md bg-primary-soft px-2.5 py-1 text-[11px] font-semibold tracking-wide text-primary">
                   {product.category?.name ?? "Uncategorized"}
                 </span>
                 <span
                   className={cn(
-                    "inline-flex rounded-full border px-3 py-1 text-xs font-semibold",
+                    "inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold",
                     product.stock <= 0
                       ? "border-destructive/20 bg-destructive/10 text-destructive"
                       : product.stock <= product.lowStockThreshold
@@ -238,11 +265,11 @@ export function ProductDetails({ productId }: { productId: string }) {
                 </span>
               </div>
 
-              <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              <h1 className="mt-3.5 font-heading text-2xl font-bold leading-tight tracking-[-0.02em] text-foreground sm:text-3xl">
                 {product.name}
               </h1>
 
-              <div className="mt-4 flex flex-wrap items-baseline gap-3">
+              <div className="mt-4 flex flex-wrap items-baseline gap-2.5 border-b border-border/70 pb-5">
                 <span className="text-3xl font-bold tracking-tight text-primary tabular-nums">
                   {formatCurrency(
                     product.discountPercent > 0
@@ -260,17 +287,120 @@ export function ProductDetails({ productId }: { productId: string }) {
                 </span>
               </div>
 
-              <div className="mt-6 border-t border-border pt-5">
-                <h2 className="text-sm font-semibold text-foreground">
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <div
+                  className="inline-flex h-9.5 items-center rounded-lg border border-border bg-surface p-0.5"
+                  role="group"
+                  aria-label="Select quantity"
+                >
+                  <motion.button
+                    type="button"
+                    whileTap={
+                      prefersReducedMotion ||
+                      remainingStock <= 0 ||
+                      clampedQty <= 1
+                        ? undefined
+                        : { scale: 0.9 }
+                    }
+                    onClick={() =>
+                      setSelectedQty((prev) => Math.max(1, prev - 1))
+                    }
+                    disabled={remainingStock <= 0 || clampedQty <= 1}
+                    aria-label="Decrease quantity"
+                    className="inline-flex size-8 items-center justify-center rounded-md text-foreground transition-colors hover:bg-card hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Minus className="size-3.5" aria-hidden="true" />
+                  </motion.button>
+
+                  <span
+                    className="min-w-9 text-center text-sm font-semibold text-foreground tabular-nums"
+                    aria-live="polite"
+                  >
+                    {clampedQty}
+                  </span>
+
+                  <motion.button
+                    type="button"
+                    whileTap={
+                      prefersReducedMotion ||
+                      remainingStock <= 0 ||
+                      clampedQty >= remainingStock
+                        ? undefined
+                        : { scale: 0.9 }
+                    }
+                    onClick={() =>
+                      setSelectedQty((prev) =>
+                        Math.min(Math.max(1, remainingStock), prev + 1),
+                      )
+                    }
+                    disabled={
+                      remainingStock <= 0 || clampedQty >= remainingStock
+                    }
+                    aria-label="Increase quantity"
+                    className="inline-flex size-8 items-center justify-center rounded-md text-foreground transition-colors hover:bg-card hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Plus className="size-3.5" aria-hidden="true" />
+                  </motion.button>
+                </div>
+
+                <motion.div
+                  whileHover={
+                    prefersReducedMotion ||
+                    product.stock <= 0 ||
+                    remainingStock <= 0
+                      ? undefined
+                      : { scale: 1.02 }
+                  }
+                  whileTap={
+                    prefersReducedMotion ||
+                    product.stock <= 0 ||
+                    remainingStock <= 0
+                      ? undefined
+                      : { scale: 0.97 }
+                  }
+                  transition={{ duration: 0.14 }}
+                >
+                  <Button
+                    type="button"
+                    disabled={product.stock <= 0 || remainingStock <= 0}
+                    onClick={() => {
+                      const added = addItem(product, clampedQty);
+                      if (added) {
+                        setSelectedQty(1);
+                      }
+                    }}
+                    className="h-9.5 gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover disabled:opacity-55"
+                  >
+                    <ShoppingCart className="size-4" aria-hidden="true" />
+                    {product.stock <= 0
+                      ? "Out of stock"
+                      : remainingStock <= 0
+                        ? "Max stock in cart"
+                        : "Add to Cart"}
+                  </Button>
+                </motion.div>
+              </div>
+
+              {inCartQuantity > 0 ? (
+                <p className="mt-3 text-xs font-medium text-primary">
+                  Already in your cart: {inCartQuantity} {product.unit}.{" "}
+                  <Link href="/cart" className="underline hover:text-primary-hover">
+                    View Cart
+                  </Link>
+                </p>
+              ) : null}
+
+              <div className="mt-6 rounded-2xl border border-border/70 bg-surface/60 p-4 sm:p-5">
+                <h2 className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
                   Description
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-2 text-sm leading-relaxed text-foreground/85">
                   {product.description}
                 </p>
               </div>
 
               {product.tags && product.tags.length > 0 ? (
-                <div className="mt-5 flex flex-wrap items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2">
                   <Tag
                     className="size-3.5 text-muted-foreground"
                     aria-hidden="true"
@@ -278,7 +408,7 @@ export function ProductDetails({ productId }: { productId: string }) {
                   {product.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+                      className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground"
                     >
                       {tag}
                     </span>
@@ -287,16 +417,16 @@ export function ProductDetails({ productId }: { productId: string }) {
               ) : null}
 
               {product.store ? (
-                <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
+                <div className="mt-5 rounded-2xl border border-border/80 bg-surface p-4">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                      <StoreIcon className="size-5" aria-hidden="true" />
+                    <span className="flex size-9.5 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                      <StoreIcon className="size-4.5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-muted-foreground">
+                      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                         Sold by
                       </p>
-                      <p className="truncate text-sm font-semibold text-foreground">
+                      <p className="mt-0.5 truncate text-sm font-semibold text-foreground">
                         {product.store.name}
                       </p>
                       {product.store.address ? (
@@ -309,7 +439,7 @@ export function ProductDetails({ productId }: { productId: string }) {
                   </div>
                 </div>
               ) : null}
-            </div>
+            </motion.div>
           </motion.article>
         )}
       </div>

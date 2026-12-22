@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ImageOff, Store as StoreIcon } from "lucide-react";
+import { ArrowRight, ImageOff, Plus, Store as StoreIcon } from "lucide-react";
+import { useCart } from "@/components/cart/cart-provider";
 import { formatCurrency } from "@/lib/format";
 import type { Product } from "@/lib/manager-types";
 import { cn } from "@/lib/utils";
@@ -41,7 +42,12 @@ function getStockBadge(stock: number, threshold: number) {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const prefersReducedMotion = useReducedMotion();
+  const { addItem, getItemQuantity } = useCart();
   const [imageFailed, setImageFailed] = useState(false);
+
+  const inCartQuantity = getItemQuantity(product._id);
+  const isOutOfStock = product.stock <= 0;
+  const atMaxStock = inCartQuantity >= product.stock;
 
   const categoryName =
     product.category?.name ??
@@ -61,19 +67,21 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
   return (
     <motion.article
-      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-      animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+      whileInView={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      whileHover={prefersReducedMotion ? undefined : { y: -3 }}
       transition={{
-        duration: 0.28,
-        delay: prefersReducedMotion ? 0 : Math.min(index * 0.035, 0.24),
+        duration: 0.3,
+        delay: prefersReducedMotion ? 0 : Math.min(index * 0.04, 0.24),
         ease: EASE,
       }}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-md"
     >
       <Link
         href={`/products/${product._id}`}
         className="relative block aspect-[4/3] w-full overflow-hidden bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        aria-label={`View details for ${product.name}`}
+        aria-label={`Explore ${product.name}`}
       >
         {product.imageUrl && !imageFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -83,7 +91,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setImageFailed(true)}
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
@@ -94,7 +102,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
         <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-start justify-between gap-2">
           {hasDiscount ? (
-            <span className="inline-flex items-center rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold leading-none text-white shadow-sm">
+            <span className="inline-flex items-center rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-white shadow-sm">
               -{formatDiscount(product.discountPercent)} OFF
             </span>
           ) : (
@@ -112,17 +120,17 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="inline-flex max-w-full truncate rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex max-w-[70%] truncate rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-semibold tracking-wide text-primary">
             {categoryName}
           </span>
-          <span className="shrink-0 text-xs font-medium text-muted-foreground">
+          <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
             per {product.unit}
           </span>
         </div>
 
-        <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground">
+        <h3 className="mt-2.5 line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground sm:text-base">
           <Link
             href={`/products/${product._id}`}
             className="transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
@@ -133,30 +141,77 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
         {storeName ? (
           <p className="mt-1.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-            <StoreIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <StoreIcon className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
             <span className="truncate">{storeName}</span>
           </p>
         ) : null}
 
         <div className="mt-auto pt-4">
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-bold tracking-tight text-foreground tabular-nums">
-              {formatCurrency(displayPrice)}
-            </span>
-            {hasDiscount ? (
-              <span className="text-xs font-medium text-muted-foreground line-through tabular-nums">
-                {formatCurrency(product.price)}
+          <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3.5">
+            <div className="flex min-w-0 flex-col">
+              <span className="text-lg font-bold leading-none tracking-tight text-foreground tabular-nums">
+                {formatCurrency(displayPrice)}
               </span>
-            ) : null}
-          </div>
+              {hasDiscount ? (
+                <span className="mt-1 text-[11px] font-medium leading-none text-muted-foreground line-through tabular-nums">
+                  {formatCurrency(product.price)}
+                </span>
+              ) : null}
+            </div>
 
-          <Link
-            href={`/products/${product._id}`}
-            className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            View Details
-            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-          </Link>
+            <div className="flex shrink-0 items-center gap-2">
+              <motion.div
+                whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                transition={{ duration: 0.14 }}
+              >
+                <Link
+                  href={`/products/${product._id}`}
+                  className="inline-flex h-8.5 items-center justify-center gap-1 rounded-lg border border-primary/25 bg-primary-soft/70 px-3 text-xs font-semibold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  Explore
+                  <ArrowRight
+                    className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </motion.div>
+
+              <motion.button
+                type="button"
+                whileHover={
+                  prefersReducedMotion || isOutOfStock || atMaxStock
+                    ? undefined
+                    : { scale: 1.06 }
+                }
+                whileTap={
+                  prefersReducedMotion || isOutOfStock || atMaxStock
+                    ? undefined
+                    : { scale: 0.92 }
+                }
+                transition={{ duration: 0.14 }}
+                onClick={() => addItem(product, 1)}
+                disabled={isOutOfStock || atMaxStock}
+                aria-label={
+                  isOutOfStock
+                    ? `${product.name} is out of stock`
+                    : atMaxStock
+                      ? `Maximum stock reached for ${product.name}`
+                      : `Add ${product.name} to cart`
+                }
+                title={
+                  isOutOfStock
+                    ? "Out of stock"
+                    : atMaxStock
+                      ? "Maximum available stock in cart"
+                      : "Add to cart"
+                }
+                className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-primary"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </motion.button>
+            </div>
+          </div>
         </div>
       </div>
     </motion.article>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
+import { CartProvider } from "@/components/cart/cart-provider";
 import { SiteNavbar } from "@/components/layout/site-navbar";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
@@ -31,8 +32,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={cn("font-sans", inter.variable)}>
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <SiteNavbar />
-        {children}
+        <CartProvider>
+          <SiteNavbar />
+          {children}
+        </CartProvider>
         <Toaster position="top-right" richColors closeButton />
       </body>
     </html>
