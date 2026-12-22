@@ -6,6 +6,24 @@ export const objectIdSchema = z
   .trim()
   .regex(/^[a-fA-F0-9]{24}$/, "Invalid identifier");
 
+export function isSafeHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export function createSafeHttpUrlSchema(message = "URL must be a valid http(s) URL") {
+  return z
+    .string()
+    .trim()
+    .url(message)
+    .max(2048, "URL is too long")
+    .refine(isSafeHttpUrl, "Only http and https URLs are allowed");
+}
+
 export function formatZodIssues(
   issues: readonly { path: readonly PropertyKey[]; message: string }[],
 ): Array<{ field: string; message: string }> {

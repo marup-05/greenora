@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { objectIdSchema } from "../../utils/validation.js";
+import { createSafeHttpUrlSchema, objectIdSchema } from "../../utils/validation.js";
 
 const categoryNameSchema = z
   .string()
@@ -12,11 +12,9 @@ const categoryDescriptionSchema = z
   .trim()
   .max(500, "Description must be at most 500 characters");
 
-const categoryImageSchema = z
-  .string()
-  .trim()
-  .url("Category image URL must be a valid URL")
-  .max(2048, "Image URL is too long");
+const categoryImageSchema = createSafeHttpUrlSchema(
+  "Category image URL must be a valid URL",
+);
 
 export const categoryIdParamSchema = z.object({
   id: objectIdSchema,

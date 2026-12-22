@@ -29,7 +29,7 @@ import type {
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 9;
 
 type SortOption = "newest" | "price_asc" | "price_desc" | "discount_desc";
 type StockOption = "" | "true" | "false";
@@ -668,7 +668,7 @@ export function ShopCatalog() {
         {/* Results */}
         {loading ? (
           <div
-            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
             aria-busy="true"
             aria-label="Loading products"
           >
@@ -728,7 +728,7 @@ export function ShopCatalog() {
           </div>
         ) : (
           <>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((product, index) => (
                 <ProductCard key={product._id} product={product} index={index} />
               ))}

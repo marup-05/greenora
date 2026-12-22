@@ -8,6 +8,7 @@ import { adminUsersRouter } from "../modules/users/user.routes.js";
 import { dashboardsRouter } from "../modules/dashboards/dashboard.routes.js";
 import { managerOrdersRouter } from "../modules/orders/order.routes.js";
 import { managerProfileRouter } from "../modules/profile/manager-profile.routes.js";
+import { profileRouter } from "../modules/profile/profile.routes.js";
 import {
   storesRouter,
   adminStoresRouter,
@@ -20,6 +21,7 @@ apiRouter.use("/health", healthRouter);
 apiRouter.use("/uploads", uploadsRouter);
 apiRouter.use("/stores", storesRouter);
 apiRouter.use("/manager/store", managerStoreRouter);
+apiRouter.use("/profile", profileRouter);
 apiRouter.use("/manager/profile", managerProfileRouter);
 apiRouter.use("/manager/products", managerProductsRouter);
 apiRouter.use("/manager/orders", managerOrdersRouter);

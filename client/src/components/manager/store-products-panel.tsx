@@ -49,9 +49,9 @@ function StoreProductsSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading products">
       <Skeleton className="h-24 w-full rounded-2xl" />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <Skeleton key={index} className="h-96 w-full rounded-2xl" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, index) => (
+          <Skeleton key={index} className="h-64 w-full rounded-xl" />
         ))}
       </div>
     </div>
@@ -427,7 +427,7 @@ export function StoreProductsPanel({
             />
           ) : (
             <>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {products.map((product) => {
                   const categoryName =
                     product.category?.name ??
@@ -440,9 +440,9 @@ export function StoreProductsPanel({
                   return (
                     <article
                       key={product._id}
-                      className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
+                      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs transition-shadow hover:shadow-md"
                     >
-                      <div className="relative aspect-[16/10] bg-surface">
+                      <div className="relative h-32 bg-surface sm:h-36">
                         {product.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -453,10 +453,10 @@ export function StoreProductsPanel({
                           />
                         ) : (
                           <div className="flex size-full items-center justify-center text-muted-foreground">
-                            <Package className="size-8" aria-hidden="true" />
+                            <Package className="size-6" aria-hidden="true" />
                           </div>
                         )}
-                        <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
+                        <div className="absolute top-2 left-2 flex flex-wrap gap-1">
                           <Badge tone={product.isActive ? "green" : "slate"}>
                             {product.isActive ? "Active" : "Inactive"}
                           </Badge>
@@ -468,26 +468,26 @@ export function StoreProductsPanel({
                         </div>
                       </div>
 
-                      <div className="flex flex-1 flex-col p-4">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                      <div className="flex flex-1 flex-col p-3">
+                        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-primary">
                           {categoryName}
                         </p>
-                        <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground">
+                        <h3 className="mt-0.5 line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
                           {product.name}
                         </h3>
 
-                        <div className="mt-3 flex items-end justify-between gap-2">
+                        <div className="mt-2 flex items-end justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-baseline gap-1.5">
-                              <span className="text-lg font-bold text-foreground">
+                            <div className="flex flex-wrap items-baseline gap-1">
+                              <span className="text-base font-bold text-foreground tabular-nums">
                                 {formatCurrency(product.effectivePrice)}
                               </span>
-                              <span className="text-xs text-muted-foreground">
+                              <span className="text-[11px] text-muted-foreground">
                                 / {product.unit}
                               </span>
                             </div>
                             {hasDiscount ? (
-                              <p className="text-xs text-muted-foreground line-through">
+                              <p className="text-[11px] text-muted-foreground line-through tabular-nums">
                                 {formatCurrency(product.price)}
                               </p>
                             ) : null}
@@ -498,18 +498,18 @@ export function StoreProductsPanel({
                           />
                         </div>
 
-                        <p className="mt-2 text-xs text-muted-foreground">
+                        <p className="mt-1.5 text-[11px] text-muted-foreground">
                           {formatNumber(product.stock)} {product.unit} available
                           · low-stock alert at{" "}
                           {formatNumber(product.lowStockThreshold)}
                         </p>
 
-                        <div className="mt-auto flex items-center gap-2 pt-4">
+                        <div className="mt-auto flex items-center gap-1.5 pt-2.5">
                           <Link
                             href={`/manager/products/${product._id}/edit`}
-                            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <Pencil className="size-3.5" aria-hidden="true" />
+                            <Pencil className="size-3" aria-hidden="true" />
                             Edit
                           </Link>
                           {product.isActive ? (
@@ -517,9 +517,9 @@ export function StoreProductsPanel({
                               type="button"
                               variant="outline"
                               onClick={() => setDeleteTarget(product)}
-                              className="h-9 gap-1.5 rounded-lg border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 hover:text-red-800"
+                              className="h-8 gap-1 rounded-lg border-red-200 px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50 hover:text-red-800"
                             >
-                              <Trash2 className="size-3.5" aria-hidden="true" />
+                              <Trash2 className="size-3" aria-hidden="true" />
                               Delete
                             </Button>
                           ) : null}

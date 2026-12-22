@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { env } from "../../config/env.js";
+import { isSafeHttpUrl } from "../../utils/validation.js";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -77,11 +78,15 @@ export async function uploadImage(req: Request, res: Response): Promise<void> {
   }
 
   try {
+    const safeFilename = (file.originalname || "upload.jpg")
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 80);
+
     const formData = new FormData();
     formData.append(
       "image",
       new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }),
-      file.originalname || "upload.jpg",
+      safeFilename,
     );
 
     const endpoint = new URL("https://api.imgbb.com/1/upload");
@@ -90,12 +95,13 @@ export async function uploadImage(req: Request, res: Response): Promise<void> {
     const response = await fetch(endpoint, {
       method: "POST",
       body: formData,
+      signal: AbortSignal.timeout(15_000),
     });
 
     const payload = (await response.json()) as ImgBBResponse;
     const imageUrl = payload.data?.display_url || payload.data?.url;
 
-    if (!response.ok || !payload.success || !imageUrl) {
+    if (!response.ok || !payload.success || !imageUrl || !isSafeHttpUrl(imageUrl)) {
       res.status(502).json({
         success: false,
         message: "Failed to upload image to hosting provider.",

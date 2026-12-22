@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { objectIdSchema } from "../../utils/validation.js";
+import { createSafeHttpUrlSchema, objectIdSchema } from "../../utils/validation.js";
 
 export const PRODUCT_SORTS = [
   "newest",
@@ -33,11 +33,9 @@ const productDescriptionSchema = z
   .min(1, "Product description is required")
   .max(2000, "Description must be at most 2000 characters");
 
-const productImageSchema = z
-  .string()
-  .trim()
-  .url("Product image URL must be a valid URL")
-  .max(2048, "Image URL is too long");
+const productImageSchema = createSafeHttpUrlSchema(
+  "Product image URL must be a valid URL",
+);
 
 const priceSchema = z
   .number()
@@ -79,7 +77,7 @@ const tagsSchema = z
 
 const productListShape = {
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(8),
+  limit: z.coerce.number().int().min(1).max(50).default(9),
   search: z.string().trim().max(100).optional(),
   categoryId: objectIdSchema.optional(),
   storeId: objectIdSchema.optional(),
@@ -122,7 +120,7 @@ export const adminProductListQuerySchema = z
 
 export const managerProductListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(8),
+  limit: z.coerce.number().int().min(1).max(50).default(9),
   search: z.string().trim().max(100).optional(),
   categoryId: objectIdSchema.optional(),
   isActive: z.enum(["true", "false"]).optional(),

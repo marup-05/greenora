@@ -18,7 +18,6 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },
   { href: "/shop?sort=discount_desc", label: "Special Offers" },
-  { href: "/cart", label: "Shopping Cart" },
 ] as const;
 
 const SHOP_LINKS = [
@@ -31,7 +30,6 @@ const SHOP_LINKS = [
 const SUPPORT_LINKS = [
   { href: "/login", label: "Sign In" },
   { href: "/register", label: "Create Account" },
-  { href: "/cart", label: "Review Your Cart" },
 ] as const;
 
 export function SiteFooter() {
@@ -42,7 +40,7 @@ export function SiteFooter() {
   }
 
   return (
-    <footer className="w-full border-t border-border bg-surface/80">
+    <footer className="w-full border-t border-emerald-900/80 bg-emerald-950 text-emerald-50">
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
           {/* Brand */}
@@ -50,19 +48,19 @@ export function SiteFooter() {
             <Link
               href="/"
               aria-label="Greenora Home"
-              className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950"
             >
-              <GreenoraLogo />
+              <GreenoraLogo className="[&_span]:text-white [&_span>span]:text-brand-accent" />
             </Link>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-sm leading-relaxed text-emerald-100/75">
               Smart multi-store grocery marketplace bringing fresh produce,
-              pantry staples, and daily deals together in one unified cart.
+              pantry staples, and daily deals together in one seamless platform.
             </p>
           </div>
 
           {/* Navigation */}
           <nav aria-label="Footer navigation">
-            <h3 className="text-xs font-semibold tracking-[0.1em] text-foreground uppercase">
+            <h3 className="text-xs font-semibold tracking-[0.12em] text-brand-accent uppercase">
               Navigation
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
@@ -70,7 +68,7 @@ export function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+                    className="text-emerald-100/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:underline"
                   >
                     {link.label}
                   </Link>
@@ -81,7 +79,7 @@ export function SiteFooter() {
 
           {/* Shop */}
           <nav aria-label="Shop links">
-            <h3 className="text-xs font-semibold tracking-[0.1em] text-foreground uppercase">
+            <h3 className="text-xs font-semibold tracking-[0.12em] text-brand-accent uppercase">
               Shop
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
@@ -89,7 +87,7 @@ export function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+                    className="text-emerald-100/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:underline"
                   >
                     {link.label}
                   </Link>
@@ -100,7 +98,7 @@ export function SiteFooter() {
 
           {/* Customer Support */}
           <div>
-            <h3 className="text-xs font-semibold tracking-[0.1em] text-foreground uppercase">
+            <h3 className="text-xs font-semibold tracking-[0.12em] text-brand-accent uppercase">
               Customer Support
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
@@ -108,21 +106,21 @@ export function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+                    className="inline-flex items-center gap-1 text-emerald-100/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:underline"
                   >
                     {link.label}
-                    <ArrowUpRight className="size-3.5 opacity-60" aria-hidden="true" />
+                    <ArrowUpRight className="size-3.5 opacity-70" aria-hidden="true" />
                   </Link>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-xs leading-relaxed text-emerald-100/60">
               Orders are fulfilled directly by active Greenora partner stores.
             </p>
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-emerald-800/70 pt-5 text-xs text-emerald-100/65 sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} Greenora. All rights reserved.</p>
           <p>Fresh groceries from trusted local stores.</p>
         </div>

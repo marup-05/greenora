@@ -9,7 +9,7 @@ import {
 import type { UpdateManagerProfileInput } from "./manager-profile.validation.js";
 
 async function getAssignedStoreSummary(user: AuthUserRecord) {
-  if (!user.storeId) {
+  if (user.role !== "MANAGER" || !user.storeId) {
     return null;
   }
 

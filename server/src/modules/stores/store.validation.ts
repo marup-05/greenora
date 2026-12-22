@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { objectIdSchema } from "../../utils/validation.js";
+import { createSafeHttpUrlSchema, objectIdSchema } from "../../utils/validation.js";
 import { STORE_STATUSES } from "../../models/store.model.js";
 
 const imageUrlSchema = z
   .union([
-    z.string().trim().url("Image URL must be a valid URL").max(2048),
+    createSafeHttpUrlSchema("Image URL must be a valid URL"),
     z.literal(""),
     z.null(),
   ])

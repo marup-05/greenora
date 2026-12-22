@@ -27,7 +27,7 @@ const NAV_ITEMS = [
   { href: "/manager/products/new", label: "Add Products", icon: Package, exact: true },
   { href: "/manager/inventory", label: "Inventory", icon: Boxes, exact: false },
   { href: "/manager/orders", label: "Manage Orders", icon: ClipboardList, exact: false },
-  { href: "/manager/profile", label: "Manager Profile", icon: UserRound, exact: false },
+  { href: "/profile", label: "Profile", icon: UserRound, exact: true },
 ] as const;
 
 function isNavActive(pathname: string, href: string, exact: boolean): boolean {

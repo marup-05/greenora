@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -19,6 +19,38 @@ import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const emptySubscribe = () => () => {};
+
+function CartSkeleton() {
+  return (
+    <div
+      className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
+      aria-busy="true"
+      aria-label="Loading cart"
+    >
+      <div className="space-y-4">
+        {Array.from({ length: 2 }).map((_, index) => (
+          <div
+            key={index}
+            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:p-5"
+          >
+            <div className="aspect-[4/3] w-full shrink-0 animate-pulse rounded-xl bg-muted sm:size-24" />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="h-5 w-24 animate-pulse rounded-full bg-muted" />
+              <div className="h-5 w-3/5 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+            </div>
+            <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+              <div className="h-5 w-20 animate-pulse rounded bg-muted" />
+              <div className="h-9 w-28 animate-pulse rounded-xl bg-muted" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="h-52 animate-pulse rounded-2xl border border-border bg-card p-5 shadow-xs" />
+    </div>
+  );
+}
 
 function CartItemRow({ item }: { item: CartItem }) {
   const prefersReducedMotion = useReducedMotion();
@@ -169,6 +201,11 @@ function CartItemRow({ item }: { item: CartItem }) {
 
 export function CartPageContent() {
   const prefersReducedMotion = useReducedMotion();
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const {
     items,
     totalItems,
@@ -214,7 +251,9 @@ export function CartPageContent() {
           ) : null}
         </div>
 
-        {items.length === 0 ? (
+        {!isHydrated ? (
+          <CartSkeleton />
+        ) : items.length === 0 ? (
           <motion.div
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}

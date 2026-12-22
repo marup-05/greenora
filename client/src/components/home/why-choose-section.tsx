@@ -39,8 +39,8 @@ const FEATURE_PANELS: readonly FeaturePanel[] = [
     description:
       "Every basket starts with crisp produce, pantry essentials, and daily staples sourced directly from active Greenora partner stores. Real-time stock visibility ensures what you pick is genuinely ready for your kitchen.",
     highlight: "Active local partner stores",
-    image: "/images/hero/gro1.jpg",
-    imageAlt: "Freshly harvested organic vegetables and leafy greens",
+    image: "/images/why-choose/fresh-quality.jpg",
+    imageAlt: "Freshly harvested organic fruits and vegetables in a woven basket",
     icon: Leaf,
   },
   {
@@ -51,8 +51,8 @@ const FEATURE_PANELS: readonly FeaturePanel[] = [
     description:
       "Enjoy fair, transparent pricing across everyday groceries alongside rotating store discounts. Compare deals across multiple neighborhood grocers in one place without compromising on freshness.",
     highlight: "Transparent pricing & active deals",
-    image: "/images/hero/gro2.jpg",
-    imageAlt: "Everyday pantry staples and whole grains at fair prices",
+    image: "/images/why-choose/affordable-prices.jpg",
+    imageAlt: "Reusable canvas tote bags packed with affordable everyday grocery staples",
     icon: BadgePercent,
   },
   {
@@ -63,8 +63,8 @@ const FEATURE_PANELS: readonly FeaturePanel[] = [
     description:
       "Shop across multiple stores in a single unified cart and spend less time running errands. Your groceries are prepared carefully and delivered swiftly right to your doorstep.",
     highlight: "One cart, doorstep convenience",
-    image: "/images/hero/gro4.jpg",
-    imageAlt: "Colorful assortment of fresh groceries ready for home delivery",
+    image: "/images/why-choose/fast-home-delivery.jpg",
+    imageAlt: "Fresh kraft paper grocery delivery bag waiting at a modern home doorstep",
     icon: Truck,
   },
   {
@@ -75,8 +75,8 @@ const FEATURE_PANELS: readonly FeaturePanel[] = [
     description:
       "Every order is backed by protected authentication, clear pricing breakdowns, and dependable checkout flows—giving you complete peace of mind from browsing to delivery.",
     highlight: "Protected account & order flow",
-    image: "/images/hero/gro3.jpg",
-    imageAlt: "Artisan bakery, fresh dairy, and curated grocery essentials",
+    image: "/images/why-choose/secure-payment.jpg",
+    imageAlt: "Person completing a secure online grocery payment with smartphone and card",
     icon: ShieldCheck,
   },
 ] as const;

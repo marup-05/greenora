@@ -1,12 +1,9 @@
 import { z } from "zod";
+import { createSafeHttpUrlSchema } from "../../utils/validation.js";
 
 const profileImageSchema = z
   .union([
-    z
-      .string()
-      .trim()
-      .url("Profile image URL must be a valid URL")
-      .max(2048, "Image URL is too long"),
+    createSafeHttpUrlSchema("Profile image URL must be a valid URL"),
     z.literal(""),
     z.null(),
   ])
