@@ -1,7 +1,10 @@
 import type { Request, Response } from "express";
 import { parseInput } from "../../utils/validation.js";
-import { managerDashboardQuerySchema } from "./dashboard.validation.js";
-import { getManagerDashboard } from "./dashboard.service.js";
+import {
+  adminDashboardQuerySchema,
+  managerDashboardQuerySchema,
+} from "./dashboard.validation.js";
+import { getAdminDashboard, getManagerDashboard } from "./dashboard.service.js";
 
 export async function getManagerDashboardHandler(
   req: Request,
@@ -13,5 +16,18 @@ export async function getManagerDashboardHandler(
     "Invalid dashboard query parameters",
   );
   const data = await getManagerDashboard(req.auth!.user, query);
+  res.status(200).json({ success: true, data });
+}
+
+export async function getAdminDashboardHandler(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const query = parseInput(
+    adminDashboardQuerySchema,
+    req.query,
+    "Invalid dashboard query parameters",
+  );
+  const data = await getAdminDashboard(query);
   res.status(200).json({ success: true, data });
 }

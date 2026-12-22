@@ -4,9 +4,19 @@ import {
   requireManagerStore,
   requireRole,
 } from "../../middlewares/auth.middleware.js";
-import { getManagerDashboardHandler } from "./dashboard.controller.js";
+import {
+  getAdminDashboardHandler,
+  getManagerDashboardHandler,
+} from "./dashboard.controller.js";
 
 export const dashboardsRouter = Router();
+
+dashboardsRouter.get(
+  "/admin",
+  requireAuth,
+  requireRole("ADMIN"),
+  getAdminDashboardHandler,
+);
 
 dashboardsRouter.get(
   "/manager",

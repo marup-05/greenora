@@ -1,9 +1,12 @@
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import type { AuthenticatedUser } from "../../middlewares/auth.middleware.js";
 import { OrderModel, ORDER_STATUSES } from "../../models/order.model.js";
 import { ProductModel } from "../../models/product.model.js";
+import { StoreModel } from "../../models/store.model.js";
+import { countAuthUsersByRole } from "../../utils/auth-users.js";
 import { getAssignedStoreForManager } from "../stores/store.service.js";
 import type {
+  AdminDashboardQuery,
   DashboardDays,
   ManagerDashboardQuery,
 } from "./dashboard.validation.js";
@@ -495,5 +498,273 @@ export async function getManagerDashboard(
     recentOrders: orderResult.recentOrders,
     lowStockProducts,
     outOfStockProducts,
+  };
+}
+
+interface AdminOrderFacetResult {
+  totals: Array<{
+    totalOrders: number;
+    pendingOrders: number;
+    deliveredOrders: number;
+  }>;
+  statusCounts: Array<{ _id: string; count: number }>;
+  paidGroupRevenue: Array<{
+    totalRevenue: number;
+    paidGroups: number;
+  }>;
+  paidGroupSeries: Array<{
+    _id: string;
+    revenue: number;
+    orders: number;
+  }>;
+}
+
+interface PaymentRevenueFacetResult {
+  totals: Array<{
+    totalRevenue: number;
+    paidCount: number;
+  }>;
+  series: Array<{
+    _id: string;
+    revenue: number;
+    orders: number;
+  }>;
+}
+
+async function aggregateAdminOrders(from: Date, to: Date) {
+  const [result] = await OrderModel.aggregate<AdminOrderFacetResult>([
+    {
+      $facet: {
+        totals: [
+          {
+            $group: {
+              _id: null,
+              totalOrders: { $sum: 1 },
+              pendingOrders: {
+                $sum: {
+                  $cond: [{ $eq: ["$orderStatus", "PENDING"] }, 1, 0],
+                },
+              },
+              deliveredOrders: {
+                $sum: {
+                  $cond: [{ $eq: ["$orderStatus", "DELIVERED"] }, 1, 0],
+                },
+              },
+            },
+          },
+        ],
+        statusCounts: [
+          { $group: { _id: "$orderStatus", count: { $sum: 1 } } },
+        ],
+        // Group by checkoutGroupId so multi-store orders are counted once per checkout group
+        // with the sum of each store's subtotal (no duplicate shared payment total).
+        paidGroupRevenue: [
+          {
+            $match: {
+              paymentStatus: "PAID",
+              orderStatus: { $ne: "CANCELLED" },
+            },
+          },
+          {
+            $group: {
+              _id: "$checkoutGroupId",
+              groupTotal: { $sum: "$total" },
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              totalRevenue: { $sum: "$groupTotal" },
+              paidGroups: { $sum: 1 },
+            },
+          },
+        ],
+        paidGroupSeries: [
+          {
+            $match: {
+              paymentStatus: "PAID",
+              orderStatus: { $ne: "CANCELLED" },
+              createdAt: { $gte: from, $lte: to },
+            },
+          },
+          {
+            $group: {
+              _id: "$checkoutGroupId",
+              groupTotal: { $sum: "$total" },
+              groupDate: { $min: "$createdAt" },
+            },
+          },
+          {
+            $group: {
+              _id: {
+                $dateToString: {
+                  format: "%Y-%m-%d",
+                  date: "$groupDate",
+                  timezone: "UTC",
+                },
+              },
+              revenue: { $sum: "$groupTotal" },
+              orders: { $sum: 1 },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ],
+      },
+    },
+  ]);
+
+  return (
+    result ?? {
+      totals: [],
+      statusCounts: [],
+      paidGroupRevenue: [],
+      paidGroupSeries: [],
+    }
+  );
+}
+
+async function aggregatePaymentsRevenue(from: Date, to: Date) {
+  const db = mongoose.connection.getClient().db("greenora");
+  const paymentsCollection = db.collection("payments");
+  const hasPayments = await paymentsCollection.countDocuments({}, { limit: 1 });
+
+  if (hasPayments === 0) {
+    return null;
+  }
+
+  const [result] = await paymentsCollection
+    .aggregate<PaymentRevenueFacetResult>([
+      { $match: { status: "PAID" } },
+      {
+        $facet: {
+          totals: [
+            {
+              $group: {
+                _id: null,
+                totalRevenue: { $sum: "$amount" },
+                paidCount: { $sum: 1 },
+              },
+            },
+          ],
+          series: [
+            {
+              $addFields: {
+                effectiveDate: { $ifNull: ["$paidAt", "$createdAt"] },
+              },
+            },
+            { $match: { effectiveDate: { $gte: from, $lte: to } } },
+            {
+              $group: {
+                _id: {
+                  $dateToString: {
+                    format: "%Y-%m-%d",
+                    date: "$effectiveDate",
+                    timezone: "UTC",
+                  },
+                },
+                revenue: { $sum: "$amount" },
+                orders: { $sum: 1 },
+              },
+            },
+            { $sort: { _id: 1 } },
+          ],
+        },
+      },
+    ])
+    .toArray();
+
+  return (
+    result ?? {
+      totals: [],
+      series: [],
+    }
+  );
+}
+
+export async function getAdminDashboard(query: AdminDashboardQuery) {
+  const days = query.days;
+  const to = new Date();
+  const from = new Date(to.getTime() - (days - 1) * DAY_MS);
+  from.setUTCHours(0, 0, 0, 0);
+
+  const [userCounts, totalStores, totalProducts, orderResult, paymentResult] =
+    await Promise.all([
+      countAuthUsersByRole(),
+      StoreModel.countDocuments({}),
+      ProductModel.countDocuments({}),
+      aggregateAdminOrders(from, to),
+      aggregatePaymentsRevenue(from, to),
+    ]);
+
+  const orderTotals = orderResult.totals[0] ?? {
+    totalOrders: 0,
+    pendingOrders: 0,
+    deliveredOrders: 0,
+  };
+
+  const ordersByStatus: Record<string, number> = {};
+  for (const status of ORDER_STATUSES) {
+    ordersByStatus[status] = 0;
+  }
+  for (const row of orderResult.statusCounts) {
+    if (row._id) {
+      ordersByStatus[row._id] = row.count;
+    }
+  }
+
+  // Prefer the dedicated payments collection (1 record per checkout group)
+  // so multi-store order totals are never double-counted; fall back to
+  // checkoutGroupId-grouped paid orders when payments has not been populated yet.
+  const revenueSource = paymentResult ? "payments" : "orders";
+  const verifiedRevenue = paymentResult
+    ? roundCurrency(paymentResult.totals[0]?.totalRevenue ?? 0)
+    : roundCurrency(orderResult.paidGroupRevenue[0]?.totalRevenue ?? 0);
+
+  const rawSeries = paymentResult
+    ? paymentResult.series
+    : orderResult.paidGroupSeries;
+
+  const seriesMap = new Map(
+    rawSeries.map((entry) => [
+      entry._id,
+      { revenue: roundCurrency(entry.revenue), orders: entry.orders },
+    ]),
+  );
+
+  const revenueSeries = buildDateBuckets(from, days).map((date) => {
+    const entry = seriesMap.get(date);
+    return {
+      date,
+      revenue: entry?.revenue ?? 0,
+      orders: entry?.orders ?? 0,
+    };
+  });
+
+  const revenueInRange = roundCurrency(
+    revenueSeries.reduce((sum, point) => sum + point.revenue, 0),
+  );
+
+  return {
+    range: {
+      days,
+      from: from.toISOString(),
+      to: to.toISOString(),
+    },
+    kpis: {
+      totalCustomers: userCounts.customers,
+      totalManagers: userCounts.managers,
+      totalAdmins: userCounts.admins,
+      totalUsers: userCounts.totalUsers,
+      totalStores,
+      totalProducts,
+      totalOrders: orderTotals.totalOrders,
+      pendingOrders: orderTotals.pendingOrders,
+      deliveredOrders: orderTotals.deliveredOrders,
+      verifiedRevenue,
+      revenueInRange,
+    },
+    revenueSource,
+    ordersByStatus,
+    revenueSeries,
   };
 }

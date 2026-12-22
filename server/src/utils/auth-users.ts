@@ -192,6 +192,56 @@ export async function updateAuthUserProfile(
   return doc ? toAuthUserRecord(doc as RawAuthUser) : null;
 }
 
+function getSessionsCollection() {
+  if (mongoose.connection.readyState !== 1) {
+    throw new AppError(
+      503,
+      "DATABASE_UNAVAILABLE",
+      "Database connection is not ready.",
+    );
+  }
+
+  return mongoose.connection.getClient().db("greenora").collection("session");
+}
+
+export async function countAuthUsersByRole(): Promise<{
+  totalUsers: number;
+  customers: number;
+  managers: number;
+  admins: number;
+}> {
+  const results = await getUsersCollection()
+    .aggregate<{ _id: string | null; count: number }>([
+      { $group: { _id: "$role", count: { $sum: 1 } } },
+    ])
+    .toArray();
+
+  let customers = 0;
+  let managers = 0;
+  let admins = 0;
+  let totalUsers = 0;
+
+  for (const row of results) {
+    const count = Number(row.count ?? 0);
+    totalUsers += count;
+    if (row._id === "CUSTOMER") customers = count;
+    else if (row._id === "MANAGER") managers = count;
+    else if (row._id === "ADMIN") admins = count;
+  }
+
+  return { totalUsers, customers, managers, admins };
+}
+
+export async function revokeAuthUserSessions(userId: string): Promise<void> {
+  if (!Types.ObjectId.isValid(userId)) {
+    return;
+  }
+
+  await getSessionsCollection().deleteMany({
+    $or: [{ userId }, { userId: new Types.ObjectId(userId) }],
+  });
+}
+
 export async function updateAuthUserAccount(
   userId: string,
   updates: AuthUserAccountUpdates,

@@ -9,7 +9,12 @@ export const managerDashboardQuerySchema = z.object({
   days: dashboardDaysSchema,
 });
 
+export const adminDashboardQuerySchema = z.object({
+  days: dashboardDaysSchema,
+});
+
 export type ManagerDashboardQuery = z.infer<
   typeof managerDashboardQuerySchema
 >;
+export type AdminDashboardQuery = z.infer<typeof adminDashboardQuerySchema>;
 export type DashboardDays = ManagerDashboardQuery["days"];

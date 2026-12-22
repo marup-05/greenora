@@ -4,6 +4,7 @@ import { AppError } from "../../utils/app-error.js";
 import {
   findAuthUserById,
   listAuthUsers,
+  revokeAuthUserSessions,
   updateAuthUserAccount,
   type AuthUserRole,
 } from "../../utils/auth-users.js";
@@ -24,8 +25,42 @@ export async function listAdminUsers(query: AdminUserListQuery) {
       query.isActive === undefined ? undefined : query.isActive === "true",
   });
 
+  const storeIds = Array.from(
+    new Set(
+      users
+        .map((user) => user.storeId)
+        .filter((id): id is string => Boolean(id && Types.ObjectId.isValid(id))),
+    ),
+  ).map((id) => new Types.ObjectId(id));
+
+  const storeMap = new Map<
+    string,
+    { id: string; name: string; slug: string; status: string }
+  >();
+
+  if (storeIds.length > 0) {
+    const stores = await StoreModel.find({ _id: { $in: storeIds } })
+      .select({ name: 1, slug: 1, status: 1 })
+      .lean();
+
+    for (const store of stores) {
+      const id = store._id.toString();
+      storeMap.set(id, {
+        id,
+        name: store.name,
+        slug: store.slug,
+        status: store.status,
+      });
+    }
+  }
+
+  const items = users.map((user) => ({
+    ...user,
+    store: user.storeId ? (storeMap.get(user.storeId) ?? null) : null,
+  }));
+
   return {
-    items: users,
+    items,
     meta: buildPaginationMeta(totalItems, query.page, query.limit),
   };
 }
@@ -100,6 +135,10 @@ export async function updateUserStatus(
 
   if (!updated) {
     throw new AppError(404, "USER_NOT_FOUND", "User not found");
+  }
+
+  if (!input.isActive) {
+    await revokeAuthUserSessions(targetId);
   }
 
   return { user: updated };
