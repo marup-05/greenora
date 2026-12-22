@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { SiteNavbar } from "@/components/layout/site-navbar";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -35,6 +36,7 @@ export default function RootLayout({
         <CartProvider>
           <SiteNavbar />
           {children}
+          <SiteFooter />
         </CartProvider>
         <Toaster position="top-right" richColors closeButton />
       </body>
