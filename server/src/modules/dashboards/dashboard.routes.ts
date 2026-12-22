@@ -6,10 +6,18 @@ import {
 } from "../../middlewares/auth.middleware.js";
 import {
   getAdminDashboardHandler,
+  getCustomerDashboardHandler,
   getManagerDashboardHandler,
 } from "./dashboard.controller.js";
 
 export const dashboardsRouter = Router();
+
+dashboardsRouter.get(
+  "/customer",
+  requireAuth,
+  requireRole("CUSTOMER"),
+  getCustomerDashboardHandler,
+);
 
 dashboardsRouter.get(
   "/admin",

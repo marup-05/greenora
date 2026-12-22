@@ -8,11 +8,14 @@ import {
   type OrderStatus,
 } from "../../models/order.model.js";
 import { ProductModel } from "../../models/product.model.js";
+import { StoreModel } from "../../models/store.model.js";
 import { AppError } from "../../utils/app-error.js";
 import { buildPaginationMeta } from "../../utils/pagination.js";
 import { escapeRegex } from "../../utils/slug.js";
 import { getAssignedStoreForManager } from "../stores/store.service.js";
 import type {
+  CancelCustomerOrderInput,
+  CustomerOrderListQuery,
   ManagerOrderListQuery,
   UpdateManagerOrderStatusInput,
 } from "./order.validation.js";
@@ -242,5 +245,180 @@ export function getManagerOrderMeta() {
   return {
     orderStatuses: ORDER_STATUSES,
     paymentStatuses: ORDER_PAYMENT_STATUSES,
+  };
+}
+
+export async function listCustomerOrders(
+  user: AuthenticatedUser,
+  query: CustomerOrderListQuery,
+) {
+  const customerId = new Types.ObjectId(user.id);
+  const filter: QueryFilter<Order> = { customerId };
+
+  if (query.orderStatus) {
+    filter.orderStatus = query.orderStatus;
+  }
+
+  const skip = (query.page - 1) * query.limit;
+
+  const [orders, totalItems] = await Promise.all([
+    OrderModel.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(query.limit)
+      .select("-__v")
+      .lean(),
+    OrderModel.countDocuments(filter),
+  ]);
+
+  const storeIds = Array.from(
+    new Set(orders.map((order) => order.storeId.toString())),
+  ).map((id) => new Types.ObjectId(id));
+
+  const storeMap = new Map<string, { id: string; name: string; slug: string }>();
+  if (storeIds.length > 0) {
+    const stores = await StoreModel.find({ _id: { $in: storeIds } })
+      .select({ name: 1, slug: 1 })
+      .lean();
+    for (const store of stores) {
+      const id = store._id.toString();
+      storeMap.set(id, { id, name: store.name, slug: store.slug });
+    }
+  }
+
+  const items = orders.map((order) => {
+    const storeIdStr = order.storeId.toString();
+    return {
+      ...order,
+      id: order._id.toString(),
+      store: storeMap.get(storeIdStr) ?? {
+        id: storeIdStr,
+        name: "Store",
+        slug: "",
+      },
+    };
+  });
+
+  return {
+    items,
+    meta: buildPaginationMeta(totalItems, query.page, query.limit),
+  };
+}
+
+export async function getCustomerOrderById(
+  user: AuthenticatedUser,
+  orderId: string,
+) {
+  const customerId = new Types.ObjectId(user.id);
+  const order = await OrderModel.findOne({
+    _id: new Types.ObjectId(orderId),
+    customerId,
+  })
+    .select("-__v")
+    .lean();
+
+  if (!order) {
+    throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
+  }
+
+  const store = await StoreModel.findById(order.storeId)
+    .select({ name: 1, slug: 1 })
+    .lean();
+
+  return {
+    ...order,
+    id: order._id.toString(),
+    store: store
+      ? { id: store._id.toString(), name: store.name, slug: store.slug }
+      : { id: order.storeId.toString(), name: "Store", slug: "" },
+  };
+}
+
+export async function cancelCustomerOrder(
+  user: AuthenticatedUser,
+  orderId: string,
+  input: CancelCustomerOrderInput,
+) {
+  const customerId = new Types.ObjectId(user.id);
+  const orderObjectId = new Types.ObjectId(orderId);
+
+  const existing = await OrderModel.findOne({
+    _id: orderObjectId,
+    customerId,
+  }).lean();
+
+  if (!existing) {
+    throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
+  }
+
+  if (existing.orderStatus !== "PENDING") {
+    throw new AppError(
+      400,
+      "ORDER_NOT_CANCELLABLE",
+      "Only pending orders can be cancelled.",
+    );
+  }
+
+  const previousPaymentStatus = existing.paymentStatus;
+  const setFields: Record<string, unknown> = {
+    orderStatus: "CANCELLED",
+    cancelledAt: new Date(),
+    cancelReason: input.reason?.trim() || "Cancelled by customer",
+  };
+
+  if (previousPaymentStatus === "PAID") {
+    setFields.paymentStatus = "REFUND_PENDING";
+  } else if (
+    previousPaymentStatus === "UNPAID" ||
+    previousPaymentStatus === "PENDING"
+  ) {
+    setFields.paymentStatus = "CANCELLED";
+  }
+
+  const updated = await OrderModel.findOneAndUpdate(
+    {
+      _id: orderObjectId,
+      customerId,
+      orderStatus: "PENDING",
+    },
+    { $set: setFields },
+    { new: true, runValidators: true },
+  )
+    .select("-__v")
+    .lean();
+
+  if (!updated) {
+    throw new AppError(
+      409,
+      "ORDER_STATUS_CONFLICT",
+      "Order status changed concurrently. Please refresh and try again.",
+    );
+  }
+
+  try {
+    await restoreOrderStock(
+      new Types.ObjectId(existing.storeId.toString()),
+      existing as unknown as {
+        items: Array<{ productId: Types.ObjectId; quantity: number }>;
+      },
+    );
+  } catch (error) {
+    await OrderModel.updateOne(
+      { _id: orderObjectId, customerId, orderStatus: "CANCELLED" },
+      {
+        $set: {
+          orderStatus: "PENDING",
+          paymentStatus: previousPaymentStatus,
+          cancelledAt: null,
+          cancelReason: null,
+        },
+      },
+    );
+    throw error;
+  }
+
+  return {
+    ...updated,
+    id: updated._id.toString(),
   };
 }

@@ -7,7 +7,14 @@ import { productsRouter, adminProductsRouter, managerProductsRouter } from "../m
 import { adminUsersRouter } from "../modules/users/user.routes.js";
 import { adminTransactionsRouter } from "../modules/transactions/transaction.routes.js";
 import { dashboardsRouter } from "../modules/dashboards/dashboard.routes.js";
-import { managerOrdersRouter } from "../modules/orders/order.routes.js";
+import {
+  customerOrdersRouter,
+  managerOrdersRouter,
+} from "../modules/orders/order.routes.js";
+import {
+  checkoutsRouter,
+  paymentsRouter,
+} from "../modules/checkouts/checkout.routes.js";
 import { managerProfileRouter } from "../modules/profile/manager-profile.routes.js";
 import { profileRouter } from "../modules/profile/profile.routes.js";
 import {
@@ -34,4 +41,7 @@ apiRouter.use("/products", productsRouter);
 apiRouter.use("/admin/products", adminProductsRouter);
 apiRouter.use("/admin/users", adminUsersRouter);
 apiRouter.use("/admin/transactions", adminTransactionsRouter);
+apiRouter.use("/orders", customerOrdersRouter);
+apiRouter.use("/checkouts", checkoutsRouter);
+apiRouter.use("/payments", paymentsRouter);
 apiRouter.use("/", authStatusRouter);

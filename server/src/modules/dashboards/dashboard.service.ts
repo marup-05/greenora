@@ -768,3 +768,118 @@ export async function getAdminDashboard(query: AdminDashboardQuery) {
     revenueSeries,
   };
 }
+
+interface CustomerOrderSummaryFacet {
+  totals: Array<{
+    totalOrders: number;
+    pendingOrders: number;
+    completedOrders: number;
+    cancelledOrders: number;
+  }>;
+  recentOrders: Array<{
+    _id: Types.ObjectId;
+    orderNumber: string;
+    storeId: Types.ObjectId;
+    total: number;
+    orderStatus: string;
+    paymentStatus: string;
+    createdAt: Date;
+    items: Array<unknown>;
+  }>;
+}
+
+export async function getCustomerDashboard(user: AuthenticatedUser) {
+  const customerId = new Types.ObjectId(user.id);
+
+  const [facet] = await OrderModel.aggregate<CustomerOrderSummaryFacet>([
+    { $match: { customerId } },
+    {
+      $facet: {
+        totals: [
+          {
+            $group: {
+              _id: null,
+              totalOrders: { $sum: 1 },
+              pendingOrders: {
+                $sum: {
+                  $cond: [{ $eq: ["$orderStatus", "PENDING"] }, 1, 0],
+                },
+              },
+              completedOrders: {
+                $sum: {
+                  $cond: [{ $eq: ["$orderStatus", "DELIVERED"] }, 1, 0],
+                },
+              },
+              cancelledOrders: {
+                $sum: {
+                  $cond: [{ $eq: ["$orderStatus", "CANCELLED"] }, 1, 0],
+                },
+              },
+            },
+          },
+        ],
+        recentOrders: [
+          { $sort: { createdAt: -1, _id: -1 } },
+          { $limit: 5 },
+          {
+            $project: {
+              orderNumber: 1,
+              storeId: 1,
+              total: 1,
+              orderStatus: 1,
+              paymentStatus: 1,
+              createdAt: 1,
+              items: 1,
+            },
+          },
+        ],
+      },
+    },
+  ]);
+
+  const totals = facet?.totals[0] ?? {
+    totalOrders: 0,
+    pendingOrders: 0,
+    completedOrders: 0,
+    cancelledOrders: 0,
+  };
+
+  const recentDocs = facet?.recentOrders ?? [];
+  const storeIds = Array.from(
+    new Set(recentDocs.map((order) => order.storeId.toString())),
+  ).map((id) => new Types.ObjectId(id));
+
+  const storeMap = new Map<string, { id: string; name: string; slug: string }>();
+  if (storeIds.length > 0) {
+    const stores = await StoreModel.find({ _id: { $in: storeIds } })
+      .select({ name: 1, slug: 1 })
+      .lean();
+    for (const store of stores) {
+      const id = store._id.toString();
+      storeMap.set(id, { id, name: store.name, slug: store.slug });
+    }
+  }
+
+  const recentOrders = recentDocs.map((order) => {
+    const storeIdStr = order.storeId.toString();
+    return {
+      id: order._id.toString(),
+      orderNumber: order.orderNumber,
+      store: storeMap.get(storeIdStr) ?? {
+        id: storeIdStr,
+        name: "Store",
+        slug: "",
+      },
+      itemCount: Array.isArray(order.items) ? order.items.length : 0,
+      total: roundCurrency(order.total),
+      orderStatus: order.orderStatus,
+      paymentStatus: order.paymentStatus,
+      createdAt: order.createdAt.toISOString(),
+    };
+  });
+
+  return {
+    kpis: totals,
+    recentOrders,
+  };
+}

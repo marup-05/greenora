@@ -39,7 +39,7 @@ const ROLE_DASHBOARD_MAP: Record<
   NavbarUserRole,
   { href: string; label: string }
 > = {
-  CUSTOMER: { href: "/account", label: "Dashboard" },
+  CUSTOMER: { href: "/dashboard", label: "Dashboard" },
   MANAGER: { href: "/manager", label: "Manager Dashboard" },
   ADMIN: { href: "/admin", label: "Admin Dashboard" },
 };

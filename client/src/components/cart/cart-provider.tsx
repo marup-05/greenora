@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
 import type { Product } from "@/lib/manager-types";
 
 export interface CartItem {
@@ -38,15 +39,24 @@ interface CartContextValue {
   incrementItem: (productId: string) => void;
   decrementItem: (productId: string) => void;
   removeItem: (productId: string) => void;
-  clearCart: () => void;
+  clearCart: (options?: { silent?: boolean }) => void;
 }
 
-const STORAGE_KEY = "greenora_cart_v1";
+const STORAGE_KEY_PREFIX = "greenora_cart_v2_";
 const EMPTY_ITEMS: CartItem[] = [];
 
 const listeners = new Set<() => void>();
-let cachedRaw: string | null = null;
-let cachedItems: CartItem[] = EMPTY_ITEMS;
+const cacheByKey = new Map<string, { raw: string | null; items: CartItem[] }>();
+
+function getStorageKey(userId: string | null | undefined, isPending: boolean): string | null {
+  if (isPending) {
+    return null;
+  }
+  const normalized = typeof userId === "string" ? userId.trim() : "";
+  return normalized
+    ? `${STORAGE_KEY_PREFIX}user_${normalized}`
+    : `${STORAGE_KEY_PREFIX}guest`;
+}
 
 function notifyListeners() {
   for (const listener of listeners) {
@@ -54,12 +64,15 @@ function notifyListeners() {
   }
 }
 
-function subscribe(listener: () => void) {
+function subscribeForKey(storageKey: string | null, listener: () => void) {
   listeners.add(listener);
 
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) {
-      cachedRaw = null;
+    if (event.key === null) {
+      cacheByKey.clear();
+      notifyListeners();
+    } else if (storageKey && event.key === storageKey) {
+      cacheByKey.delete(storageKey);
       notifyListeners();
     }
   };
@@ -96,55 +109,54 @@ function isValidCartItem(value: unknown): value is CartItem {
   );
 }
 
-function getSnapshot(): CartItem[] {
-  if (typeof window === "undefined") {
+function getSnapshotForKey(storageKey: string | null): CartItem[] {
+  if (typeof window === "undefined" || !storageKey) {
     return EMPTY_ITEMS;
   }
 
   let raw: string | null = null;
   try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
+    raw = window.localStorage.getItem(storageKey);
   } catch {
-    return cachedItems;
+    return cacheByKey.get(storageKey)?.items ?? EMPTY_ITEMS;
   }
 
-  if (raw === cachedRaw) {
-    return cachedItems;
+  const cached = cacheByKey.get(storageKey);
+  if (cached && cached.raw === raw) {
+    return cached.items;
   }
 
-  cachedRaw = raw;
-
-  if (!raw) {
-    cachedItems = EMPTY_ITEMS;
-    return cachedItems;
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      cachedItems = parsed.filter(isValidCartItem);
-    } else {
-      cachedItems = EMPTY_ITEMS;
+  let items: CartItem[] = EMPTY_ITEMS;
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        items = parsed.filter(isValidCartItem);
+      }
+    } catch {
+      items = EMPTY_ITEMS;
     }
-  } catch {
-    cachedItems = EMPTY_ITEMS;
   }
 
-  return cachedItems;
+  cacheByKey.set(storageKey, { raw, items });
+  return items;
 }
 
 function getServerSnapshot(): CartItem[] {
   return EMPTY_ITEMS;
 }
 
-function writeCart(nextItems: CartItem[]) {
+function writeCartForKey(storageKey: string | null, nextItems: CartItem[]) {
+  if (!storageKey) {
+    return;
+  }
+
   const serialized = JSON.stringify(nextItems);
-  cachedRaw = serialized;
-  cachedItems = nextItems;
+  cacheByKey.set(storageKey, { raw: serialized, items: nextItems });
 
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(STORAGE_KEY, serialized);
+      window.localStorage.setItem(storageKey, serialized);
     } catch {
       // Ignore storage quota errors gracefully
     }
@@ -193,6 +205,18 @@ function toCartItem(product: Product, quantity: number): CartItem {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { data: session, isPending } = authClient.useSession();
+  const storageKey = getStorageKey(session?.user?.id, isPending);
+
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeForKey(storageKey, listener),
+    [storageKey],
+  );
+  const getSnapshot = useCallback(
+    () => getSnapshotForKey(storageKey),
+    [storageKey],
+  );
+
   const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const getItemQuantity = useCallback(
@@ -201,60 +225,69 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items],
   );
 
-  const addItem = useCallback((product: Product, quantity = 1): boolean => {
-    const safeStock = Math.max(0, Math.floor(product.stock));
-    const safeQty = Math.max(1, Math.floor(quantity));
+  const addItem = useCallback(
+    (product: Product, quantity = 1): boolean => {
+      if (!storageKey) {
+        return false;
+      }
 
-    if (safeStock <= 0) {
-      toast.error(`${product.name} is currently out of stock.`);
-      return false;
-    }
+      const safeStock = Math.max(0, Math.floor(product.stock));
+      const safeQty = Math.max(1, Math.floor(quantity));
 
-    const current = getSnapshot();
-    const existingIndex = current.findIndex(
-      (item) => item.productId === product._id,
-    );
+      if (safeStock <= 0) {
+        toast.error(`${product.name} is currently out of stock.`);
+        return false;
+      }
 
-    if (existingIndex === -1) {
-      const clampedQty = Math.min(safeQty, safeStock);
-      writeCart([...current, toCartItem(product, clampedQty)]);
+      const current = getSnapshotForKey(storageKey);
+      const existingIndex = current.findIndex(
+        (item) => item.productId === product._id,
+      );
 
-      if (clampedQty < safeQty) {
+      if (existingIndex === -1) {
+        const clampedQty = Math.min(safeQty, safeStock);
+        writeCartForKey(storageKey, [...current, toCartItem(product, clampedQty)]);
+
+        if (clampedQty < safeQty) {
+          toast.warning(
+            `Added ${clampedQty} ${product.unit} of ${product.name} (max available stock).`,
+          );
+        } else {
+          toast.success(`Added ${product.name} to your cart.`);
+        }
+        return true;
+      }
+
+      const existing = current[existingIndex];
+      if (existing.quantity >= safeStock) {
         toast.warning(
-          `Added ${clampedQty} ${product.unit} of ${product.name} (max available stock).`,
+          `Maximum available stock (${safeStock}) reached for ${product.name}.`,
+        );
+        return false;
+      }
+
+      const nextQuantity = Math.min(existing.quantity + safeQty, safeStock);
+      const updated = [...current];
+      updated[existingIndex] = toCartItem(product, nextQuantity);
+      writeCartForKey(storageKey, updated);
+
+      if (existing.quantity + safeQty > safeStock) {
+        toast.warning(
+          `Updated ${product.name} to max available stock (${safeStock}).`,
         );
       } else {
         toast.success(`Added ${product.name} to your cart.`);
       }
       return true;
-    }
-
-    const existing = current[existingIndex];
-    if (existing.quantity >= safeStock) {
-      toast.warning(
-        `Maximum available stock (${safeStock}) reached for ${product.name}.`,
-      );
-      return false;
-    }
-
-    const nextQuantity = Math.min(existing.quantity + safeQty, safeStock);
-    const updated = [...current];
-    updated[existingIndex] = toCartItem(product, nextQuantity);
-    writeCart(updated);
-
-    if (existing.quantity + safeQty > safeStock) {
-      toast.warning(
-        `Updated ${product.name} to max available stock (${safeStock}).`,
-      );
-    } else {
-      toast.success(`Added ${product.name} to your cart.`);
-    }
-    return true;
-  }, []);
+    },
+    [storageKey],
+  );
 
   const updateQuantity = useCallback(
     (productId: string, nextQuantity: number) => {
-      const current = getSnapshot();
+      if (!storageKey) return;
+
+      const current = getSnapshotForKey(storageKey);
       const index = current.findIndex((item) => item.productId === productId);
       if (index === -1) return;
 
@@ -262,7 +295,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const safeQty = Math.floor(nextQuantity);
 
       if (safeQty <= 0) {
-        writeCart(current.filter((item) => item.productId !== productId));
+        writeCartForKey(
+          storageKey,
+          current.filter((item) => item.productId !== productId),
+        );
         toast.success(`Removed ${target.name} from your cart.`);
         return;
       }
@@ -274,48 +310,64 @@ export function CartProvider({ children }: { children: ReactNode }) {
         if (target.quantity === target.stock) return;
         const clamped = [...current];
         clamped[index] = { ...target, quantity: target.stock };
-        writeCart(clamped);
+        writeCartForKey(storageKey, clamped);
         return;
       }
 
       const updated = [...current];
       updated[index] = { ...target, quantity: safeQty };
-      writeCart(updated);
+      writeCartForKey(storageKey, updated);
     },
-    [],
+    [storageKey],
   );
 
   const incrementItem = useCallback(
     (productId: string) => {
-      const target = getSnapshot().find((item) => item.productId === productId);
+      const target = getSnapshotForKey(storageKey).find(
+        (item) => item.productId === productId,
+      );
       if (!target) return;
       updateQuantity(productId, target.quantity + 1);
     },
-    [updateQuantity],
+    [storageKey, updateQuantity],
   );
 
   const decrementItem = useCallback(
     (productId: string) => {
-      const target = getSnapshot().find((item) => item.productId === productId);
+      const target = getSnapshotForKey(storageKey).find(
+        (item) => item.productId === productId,
+      );
       if (!target) return;
       updateQuantity(productId, target.quantity - 1);
     },
-    [updateQuantity],
+    [storageKey, updateQuantity],
   );
 
-  const removeItem = useCallback((productId: string) => {
-    const current = getSnapshot();
-    const target = current.find((item) => item.productId === productId);
-    if (!target) return;
-    writeCart(current.filter((item) => item.productId !== productId));
-    toast.success(`Removed ${target.name} from your cart.`);
-  }, []);
+  const removeItem = useCallback(
+    (productId: string) => {
+      if (!storageKey) return;
+      const current = getSnapshotForKey(storageKey);
+      const target = current.find((item) => item.productId === productId);
+      if (!target) return;
+      writeCartForKey(
+        storageKey,
+        current.filter((item) => item.productId !== productId),
+      );
+      toast.success(`Removed ${target.name} from your cart.`);
+    },
+    [storageKey],
+  );
 
-  const clearCart = useCallback(() => {
-    if (getSnapshot().length === 0) return;
-    writeCart([]);
-    toast.success("Cart cleared.");
-  }, []);
+  const clearCart = useCallback(
+    (options?: { silent?: boolean }) => {
+      if (!storageKey || getSnapshotForKey(storageKey).length === 0) return;
+      writeCartForKey(storageKey, []);
+      if (!options?.silent) {
+        toast.success("Cart cleared.");
+      }
+    },
+    [storageKey],
+  );
 
   const totals = useMemo(() => {
     let totalItems = 0;

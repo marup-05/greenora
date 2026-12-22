@@ -44,3 +44,20 @@ export type ManagerOrderListQuery = z.infer<
 export type UpdateManagerOrderStatusInput = z.infer<
   typeof updateManagerOrderStatusSchema
 >;
+
+export const customerOrderListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  orderStatus: z.enum(ORDER_STATUSES).optional(),
+});
+
+export const cancelCustomerOrderSchema = z.object({
+  reason: z.string().trim().max(300).optional(),
+});
+
+export type CustomerOrderListQuery = z.infer<
+  typeof customerOrderListQuerySchema
+>;
+export type CancelCustomerOrderInput = z.infer<
+  typeof cancelCustomerOrderSchema
+>;

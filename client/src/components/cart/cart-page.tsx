@@ -242,7 +242,7 @@ export function CartPageContent() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={clearCart}
+              onClick={() => clearCart()}
               className="gap-1.5 self-start rounded-xl text-xs font-semibold text-destructive hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive sm:self-auto"
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
@@ -320,10 +320,17 @@ export function CartPageContent() {
                 </dl>
 
                 <Link
-                  href="/shop"
-                  className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                  href="/checkout"
+                  className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
                 >
                   <ShoppingBag className="size-4" aria-hidden="true" />
+                  Proceed to Checkout
+                </Link>
+
+                <Link
+                  href="/shop"
+                  className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                >
                   Add more items
                 </Link>
               </div>
