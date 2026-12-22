@@ -108,3 +108,15 @@ export const apiRateLimiter = createRateLimiter({
   keyPrefix: "api",
   message: "Too many requests. Please slow down and try again shortly.",
 });
+
+/**
+ * Protects the public AI grocery assistant endpoint from quota abuse
+ * while allowing guests and signed-in users to chat smoothly.
+ */
+export const aiRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 20,
+  keyPrefix: "ai-chat",
+  message:
+    "You have sent too many AI messages in a short time. Please wait a moment and try again.",
+});

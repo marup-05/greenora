@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authStatusRouter } from "../modules/auth/auth.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
+import { aiRouter } from "../modules/ai/ai.routes.js";
 import { uploadsRouter } from "../modules/uploads/uploads.routes.js";
 import { categoriesRouter, adminCategoriesRouter } from "../modules/categories/category.routes.js";
 import { productsRouter, adminProductsRouter, managerProductsRouter } from "../modules/products/product.routes.js";
@@ -27,6 +28,7 @@ import {
 export const apiRouter = Router();
 
 apiRouter.use("/health", healthRouter);
+apiRouter.use("/ai", aiRouter);
 apiRouter.use("/uploads", uploadsRouter);
 apiRouter.use("/stores", storesRouter);
 apiRouter.use("/manager/store", managerStoreRouter);

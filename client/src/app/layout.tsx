@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import { CartProvider } from "@/components/cart/cart-provider";
+import { GroceryAssistantWidget } from "@/components/ai/grocery-assistant-widget";
 import { SiteNavbar } from "@/components/layout/site-navbar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Toaster } from "@/components/ui/sonner";
@@ -37,6 +38,7 @@ export default function RootLayout({
           <SiteNavbar />
           {children}
           <SiteFooter />
+          <GroceryAssistantWidget />
         </CartProvider>
         <Toaster position="top-right" richColors closeButton />
       </body>
