@@ -28,9 +28,12 @@ export async function connectDatabase(): Promise<void> {
 
   try {
     await mongoose.connect(env.mongodbUri, {
+      dbName: "greenora",
       serverSelectionTimeoutMS: 10000,
     });
-    console.log("[database] MongoDB Atlas connected.");
+    console.log(
+      `[database] MongoDB Atlas connected (db: ${mongoose.connection.db?.databaseName ?? "greenora"}).`,
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[database] MongoDB connection failed: ${message}`);
