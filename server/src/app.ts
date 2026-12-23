@@ -1,7 +1,12 @@
 
 import cors from "cors";
-import express from "express";
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import { getAuthHandler } from "./config/auth.js";
+import { connectDatabase } from "./config/database.js";
 import { env } from "./config/env.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 import { notFoundMiddleware } from "./middlewares/not-found.middleware.js";
@@ -34,6 +39,29 @@ app.get("/", (_req, res) => {
     documentation: "/api/v1",
   });
 });
+
+async function ensureDatabaseConnection(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    await connectDatabase();
+    next();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[server] Database unavailable: ${message}`);
+    res.status(503).json({
+      success: false,
+      message: "Database connection unavailable. Please try again shortly.",
+      errorCode: "DATABASE_UNAVAILABLE",
+    });
+  }
+}
+
+// Ensure every API request waits for MongoDB before routes, Better Auth, or webhooks run.
+// This middleware does not read the request body, so raw-body handlers remain intact.
+app.use("/api/v1", ensureDatabaseConnection);
 
 // Mount Better Auth handler BEFORE express.json() so it can read the raw stream.
 app.all("/api/v1/auth/*splat", authRateLimiter, (req, res) => {

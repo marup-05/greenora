@@ -10,13 +10,21 @@ const READY_STATE: Record<number, DatabaseStatus> = {
   3: "disconnected",
 };
 
-export async function connectDatabase(): Promise<void> {
+let connectionPromise: Promise<void> | null = null;
+
+export function connectDatabase(): Promise<void> {
   if (mongoose.connection.readyState === 1) {
-    return;
+    return Promise.resolve();
+  }
+
+  if (connectionPromise) {
+    return connectionPromise;
   }
 
   if (!env.mongodbUri.trim()) {
-    throw new Error("MONGODB_URI is not set in environment variables.");
+    return Promise.reject(
+      new Error("MONGODB_URI is not set in environment variables."),
+    );
   }
 
   if (mongoose.connection.listenerCount("error") === 0) {
@@ -26,19 +34,26 @@ export async function connectDatabase(): Promise<void> {
     });
   }
 
-  try {
-    await mongoose.connect(env.mongodbUri, {
+  connectionPromise = mongoose
+    .connect(env.mongodbUri, {
       dbName: "greenora",
       serverSelectionTimeoutMS: 10000,
+    })
+    .then(() => {
+      console.log(
+        `[database] MongoDB Atlas connected (db: ${mongoose.connection.db?.databaseName ?? "greenora"}).`,
+      );
+    })
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[database] MongoDB connection failed: ${message}`);
+      throw error;
+    })
+    .finally(() => {
+      connectionPromise = null;
     });
-    console.log(
-      `[database] MongoDB Atlas connected (db: ${mongoose.connection.db?.databaseName ?? "greenora"}).`,
-    );
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`[database] MongoDB connection failed: ${message}`);
-    throw error;
-  }
+
+  return connectionPromise;
 }
 
 export function getDatabaseStatus(): DatabaseStatus {
