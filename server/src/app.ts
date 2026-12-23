@@ -46,3 +46,5 @@ app.use("/api/v1", apiRateLimiter, apiRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
+
+export default app; 
