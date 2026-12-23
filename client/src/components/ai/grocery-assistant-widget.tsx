@@ -82,6 +82,14 @@ const THINKING_PHRASES = [
   "Preparing your grocery advice...",
 ];
 
+const SUGGESTION_CHIP_CLASSES = [
+  "from-fuchsia-600 via-purple-600 to-blue-600",
+  "from-blue-600 via-sky-500 to-cyan-500",
+  "from-cyan-500 via-teal-500 to-emerald-500",
+  "from-purple-600 via-indigo-500 to-emerald-500",
+  "from-fuchsia-600 via-blue-600 to-cyan-500",
+] as const;
+
 function createMessageId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
@@ -100,7 +108,7 @@ function renderInlineBold(text: string): ReactNode[] {
   return parts.map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={index} className="font-semibold text-foreground">
+        <strong key={index} className="font-semibold text-white">
           {part.slice(2, -2)}
         </strong>
       );
@@ -122,8 +130,8 @@ function FormattedMessage({ content }: { content: string }) {
       <Tag
         key={`${keyPrefix}-list-${blocks.length}`}
         className={cn(
-          "my-1.5 space-y-1 pl-4 text-[13px] leading-relaxed text-foreground/90",
-          listType === "ul" ? "list-disc marker:text-primary" : "list-decimal marker:font-medium marker:text-primary",
+          "my-1.5 space-y-1 pl-4 text-[13px] leading-relaxed text-indigo-50",
+          listType === "ul" ? "list-disc marker:text-cyan-300" : "list-decimal marker:font-medium marker:text-cyan-300",
         )}
       >
         {listItems.map((item, idx) => (
@@ -165,7 +173,7 @@ function FormattedMessage({ content }: { content: string }) {
       blocks.push(
         <p
           key={`h-${index}`}
-          className="mt-2.5 mb-1 text-[13px] font-semibold text-primary-hover"
+          className="mt-2.5 mb-1 text-[13px] font-semibold text-cyan-300"
         >
           {renderInlineBold(headingMatch[1])}
         </p>,
@@ -174,7 +182,7 @@ function FormattedMessage({ content }: { content: string }) {
     }
 
     blocks.push(
-      <p key={`p-${index}`} className="text-[13px] leading-relaxed text-foreground/90">
+      <p key={`p-${index}`} className="text-[13px] leading-relaxed text-indigo-50">
         {renderInlineBold(line)}
       </p>,
     );
@@ -182,7 +190,7 @@ function FormattedMessage({ content }: { content: string }) {
 
   flushList("end");
 
-  return <div className="space-y-1.5 break-words">{blocks}</div>;
+  return <div className="min-w-0 max-w-full space-y-1.5 break-words">{blocks}</div>;
 }
 
 function ThinkingIndicator({ reducedMotion }: { reducedMotion: boolean }) {
@@ -205,7 +213,7 @@ function ThinkingIndicator({ reducedMotion }: { reducedMotion: boolean }) {
       role="status"
       aria-live="polite"
     >
-      <div className="relative mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-emerald-600 text-white shadow-sm ring-2 ring-white/80">
+      <div className="relative mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 via-purple-500 to-cyan-400 text-white shadow-[0_0_14px_rgba(168,85,247,0.7)] ring-2 ring-white/30">
         <motion.div
           animate={
             reducedMotion
@@ -218,13 +226,13 @@ function ThinkingIndicator({ reducedMotion }: { reducedMotion: boolean }) {
         </motion.div>
       </div>
 
-      <div className="max-w-[82%] rounded-2xl rounded-tl-md border border-emerald-200/80 bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-sm">
+      <div className="min-w-0 max-w-[82%] rounded-2xl rounded-tl-md border border-white/20 bg-gradient-to-r from-fuchsia-700 via-blue-700 to-cyan-600 px-3.5 py-2.5 text-white shadow-[0_0_24px_-6px_rgba(59,130,246,0.85)]">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
             {[0, 1, 2].map((dot) => (
               <motion.span
                 key={dot}
-                className="size-1.5 rounded-full bg-primary"
+                className="size-1.5 rounded-full bg-white"
                 animate={
                   reducedMotion
                     ? { opacity: [0.4, 1, 0.4] }
@@ -246,7 +254,7 @@ function ThinkingIndicator({ reducedMotion }: { reducedMotion: boolean }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.2 }}
-              className="text-xs font-medium text-emerald-900/80"
+              className="text-xs font-medium text-white/90"
             >
               {THINKING_PHRASES[phraseIndex]}
             </motion.span>
@@ -275,9 +283,9 @@ function ProductSuggestionCard({
       <Link
         href={`/products/${product.id}`}
         onClick={onNavigate}
-        className="group flex items-center gap-2.5 rounded-xl border border-emerald-200/80 bg-white/95 p-2 shadow-[0_1px_4px_rgba(21,128,61,0.06)] transition-colors hover:border-primary/50 hover:bg-primary-soft/60"
+        className="group flex items-center gap-2.5 rounded-xl border border-white/15 bg-gradient-to-r from-[#1e0b45] via-[#121a4d] to-[#06303f] p-2 shadow-[0_2px_10px_rgba(2,6,23,0.4)] transition-colors hover:border-cyan-300/70 hover:from-[#2a1060] hover:via-[#16246a] hover:to-[#084657]"
       >
-        <div className="size-11 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-surface">
+        <div className="size-11 shrink-0 overflow-hidden rounded-lg border border-white/20 bg-white/10">
           {product.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -286,7 +294,7 @@ function ProductSuggestionCard({
               className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
             />
           ) : (
-            <div className="flex size-full items-center justify-center text-primary/60">
+            <div className="flex size-full items-center justify-center text-cyan-300/80">
               <ShoppingBasket className="size-4" aria-hidden="true" />
             </div>
           )}
@@ -294,29 +302,29 @@ function ProductSuggestionCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-1.5">
-            <p className="truncate text-xs font-semibold text-foreground group-hover:text-primary">
+            <p className="truncate text-xs font-semibold text-white group-hover:text-cyan-300">
               {product.name}
             </p>
             <ArrowUpRight
-              className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+              className="size-3.5 shrink-0 text-indigo-200/80 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-cyan-300"
               aria-hidden="true"
             />
           </div>
 
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-            <span className="font-bold tabular-nums text-primary-hover">
+            <span className="font-bold tabular-nums text-cyan-300">
               {formatCurrency(product.effectivePrice)}
             </span>
             {product.discountPercent > 0 ? (
-              <span className="text-[10px] tabular-nums text-muted-foreground line-through">
+              <span className="text-[10px] tabular-nums text-indigo-200/70 line-through">
                 {formatCurrency(product.price)}
               </span>
             ) : null}
-            <span className="text-muted-foreground">/ {product.unit}</span>
+            <span className="text-indigo-200/80">/ {product.unit}</span>
           </div>
 
           <div className="mt-0.5 flex items-center justify-between gap-1.5 text-[10px]">
-            <span className="inline-flex min-w-0 items-center gap-1 truncate text-muted-foreground">
+            <span className="inline-flex min-w-0 items-center gap-1 truncate text-indigo-200/80">
               <Store className="size-2.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{product.storeName}</span>
             </span>
@@ -324,8 +332,8 @@ function ProductSuggestionCard({
               className={cn(
                 "shrink-0 rounded-full px-1.5 py-0.5 font-semibold",
                 product.inStock
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-red-100 text-red-700",
+                  ? "bg-emerald-500 text-white"
+                  : "bg-red-500 text-white",
               )}
             >
               {product.inStock ? `${product.stock} in stock` : "Out of stock"}
@@ -523,27 +531,56 @@ export function GroceryAssistantWidget() {
             }
             style={{ transformOrigin: "bottom right" }}
             className={cn(
-              "fixed z-50 flex flex-col overflow-hidden rounded-3xl border border-emerald-200/80 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28),0_8px_24px_-8px_rgba(21,128,61,0.18)]",
+              "fixed z-50 flex flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0b0620] shadow-[0_0_0_1px_rgba(168,85,247,0.25),0_0_50px_-10px_rgba(168,85,247,0.8),0_0_84px_-18px_rgba(34,211,238,0.65),0_0_110px_-26px_rgba(16,185,129,0.6),0_24px_64px_-16px_rgba(2,6,23,0.75)]",
               "inset-x-3 bottom-20 h-[min(78dvh,640px)]",
               "sm:inset-x-auto sm:right-6 sm:bottom-24 sm:h-[min(74vh,640px)] sm:w-[410px]",
             )}
           >
             {/* Header */}
-            <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#14532d] via-primary to-[#16a34a] px-4 py-3.5 text-white">
-              <div
+            <div className="relative shrink-0 overflow-hidden bg-[#4c1d95] px-4 py-3.5 text-white">
+              <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 size-28 rounded-full bg-[#a3e635]/25 blur-2xl"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(120deg, #4c1d95 0%, #7c3aed 20%, #1d4ed8 42%, #06b6d4 64%, #059669 82%, #7c3aed 100%)",
+                  backgroundSize: "300% 300%",
+                }}
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        backgroundPosition: [
+                          "0% 50%",
+                          "100% 50%",
+                          "0% 50%",
+                        ],
+                      }
+                }
+                transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-10 -left-6 size-24 rounded-full bg-emerald-300/20 blur-2xl"
+                className="pointer-events-none absolute -top-10 -left-8 size-36 rounded-full bg-fuchsia-400/50 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-10 -right-8 size-32 rounded-full bg-cyan-300/45 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-12 left-1/3 size-32 rounded-full bg-emerald-300/40 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10"
               />
 
               <div className="relative flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/15 shadow-inner ring-1 ring-white/25 backdrop-blur-sm">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/20 shadow-[0_0_18px_rgba(34,211,238,0.5)] ring-1 ring-white/30 backdrop-blur-sm">
                     <Leaf
-                      className="size-5 text-[#a3e635]"
+                      className="size-5 text-lime-300"
                       aria-hidden="true"
                     />
                   </div>
@@ -552,12 +589,12 @@ export function GroceryAssistantWidget() {
                       <h2 className="truncate text-sm font-bold tracking-tight text-white">
                         Greenora AI Assistant
                       </h2>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-lime-200 ring-1 ring-white/20">
-                        <span className="size-1.5 rounded-full bg-[#a3e635]" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-black/30 px-1.5 py-0.5 text-[10px] font-medium text-cyan-100 ring-1 ring-white/25">
+                        <span className="size-1.5 rounded-full bg-emerald-300" />
                         Live
                       </span>
                     </div>
-                    <p className="truncate text-[11px] text-emerald-100/90">
+                    <p className="truncate text-[11px] text-cyan-100/90">
                       Smart grocery help &amp; real catalogue picks
                     </p>
                   </div>
@@ -570,7 +607,7 @@ export function GroceryAssistantWidget() {
                       onClick={handleClearChat}
                       title="Clear conversation"
                       aria-label="Clear conversation"
-                      className="flex size-8 items-center justify-center rounded-xl text-emerald-100 transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+                      className="flex size-8 items-center justify-center rounded-xl text-indigo-100 transition-colors hover:bg-white/20 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
                     </button>
@@ -580,7 +617,7 @@ export function GroceryAssistantWidget() {
                     onClick={() => setIsOpen(false)}
                     title="Close assistant"
                     aria-label="Close AI assistant"
-                    className="flex size-8 items-center justify-center rounded-xl text-emerald-100 transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+                    className="flex size-8 items-center justify-center rounded-xl text-indigo-100 transition-colors hover:bg-white/20 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
                   >
                     <X className="size-4.5" aria-hidden="true" />
                   </button>
@@ -588,17 +625,125 @@ export function GroceryAssistantWidget() {
               </div>
             </div>
 
-            {/* Messages Area with Theme-Matched Botanical Background */}
+            {/* Messages Area with Gemini-Inspired Vibrant Aurora Background */}
             <div
-              className="relative flex-1 overflow-y-auto px-4 py-4"
+              className="relative isolate min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-4"
               style={{
-                backgroundColor: "#f2fbf4",
+                backgroundColor: "#1a0b3d",
                 backgroundImage:
-                  "radial-gradient(circle at 12% 10%, rgba(163, 230, 53, 0.22) 0%, transparent 42%), radial-gradient(circle at 90% 18%, rgba(21, 128, 61, 0.14) 0%, transparent 44%), radial-gradient(circle at 20% 92%, rgba(16, 185, 129, 0.14) 0%, transparent 45%), radial-gradient(rgba(21, 128, 61, 0.085) 1px, transparent 1px), linear-gradient(180deg, #f3fcf5 0%, #eaf7ee 52%, #f4fbf6 100%)",
-                backgroundSize: "100% 100%, 100% 100%, 100% 100%, 18px 18px, 100% 100%",
+                  "linear-gradient(135deg, #3b0764 0%, #312e81 24%, #1e3a8a 46%, #0e7490 70%, #065f46 100%)",
               }}
             >
-              <div className="space-y-3.5">
+              {/* Animated Gemini-style aurora glow behind opaque chat content. */}
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(ellipse at 12% 10%, rgba(217, 70, 239, 0.58) 0%, rgba(168, 85, 247, 0.3) 26%, transparent 58%), radial-gradient(ellipse at 90% 12%, rgba(59, 130, 246, 0.62) 0%, rgba(37, 99, 235, 0.32) 28%, transparent 60%), radial-gradient(ellipse at 85% 84%, rgba(34, 211, 238, 0.58) 0%, rgba(6, 182, 212, 0.3) 28%, transparent 58%), radial-gradient(ellipse at 12% 90%, rgba(16, 185, 129, 0.58) 0%, rgba(5, 150, 105, 0.28) 30%, transparent 60%), radial-gradient(ellipse at 50% 48%, rgba(139, 92, 246, 0.3) 0%, transparent 55%)",
+                  backgroundSize: "200% 200%",
+                  filter: "blur(14px)",
+                }}
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        backgroundPosition: [
+                          "0% 0%",
+                          "100% 35%",
+                          "55% 100%",
+                          "0% 0%",
+                        ],
+                      }
+                }
+                transition={{
+                  duration: 16,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              />
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -left-10 size-48 rounded-full bg-fuchsia-500/50 blur-3xl mix-blend-screen"
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        x: [0, 40, -10, 0],
+                        y: [0, 26, 44, 0],
+                        scale: [1, 1.2, 0.92, 1],
+                      }
+                }
+                transition={{
+                  duration: 14,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              />
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-10 -right-12 size-52 rounded-full bg-blue-500/55 blur-3xl mix-blend-screen"
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        x: [0, -36, 12, 0],
+                        y: [0, 38, -16, 0],
+                        scale: [1, 0.9, 1.18, 1],
+                      }
+                }
+                transition={{
+                  duration: 16,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              />
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 -left-12 size-52 rounded-full bg-emerald-500/45 blur-3xl mix-blend-screen"
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        x: [0, 46, 10, 0],
+                        y: [0, -30, 12, 0],
+                        scale: [1, 1.15, 0.9, 1],
+                      }
+                }
+                transition={{
+                  duration: 18,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              />
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-10 bottom-4 size-48 rounded-full bg-cyan-400/50 blur-3xl mix-blend-screen"
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        x: [0, -40, -6, 0],
+                        y: [0, -28, 16, 0],
+                        scale: [1, 0.92, 1.16, 1],
+                      }
+                }
+                transition={{
+                  duration: 15,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-[0.10]"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(rgba(255, 255, 255, 0.7) 0.7px, transparent 0.7px)",
+                  backgroundSize: "18px 18px",
+                }}
+              />
+              <div className="relative z-10 min-w-0 max-w-full space-y-3.5">
                 {/* Welcome State */}
                 {messages.length === 0 ? (
                   <motion.div
@@ -607,16 +752,19 @@ export function GroceryAssistantWidget() {
                     transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                     className="space-y-4"
                   >
-                    <div className="rounded-2xl border border-emerald-200/80 bg-white/88 p-4 shadow-sm backdrop-blur-sm">
+                    <div className="rounded-2xl border border-white/20 bg-gradient-to-br from-fuchsia-700 via-blue-700 to-emerald-700 p-4 text-white shadow-[0_10px_30px_-12px_rgba(2,6,23,0.8)]">
                       <div className="flex items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary-soft to-emerald-100 text-primary ring-1 ring-emerald-200">
-                          <Sparkles className="size-4.5" aria-hidden="true" />
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white shadow-[0_0_18px_rgba(34,211,238,0.4)] ring-1 ring-white/30">
+                          <Sparkles
+                            className="size-4.5 text-cyan-200"
+                            aria-hidden="true"
+                          />
                         </div>
-                        <div className="space-y-1">
-                          <p className="text-sm font-semibold text-foreground">
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-sm font-semibold text-white">
                             Hi! I&apos;m your Greenora shopping helper
                           </p>
-                          <p className="text-xs leading-relaxed text-muted-foreground">
+                          <p className="text-xs leading-relaxed text-indigo-100/90">
                             Ask me for product recommendations, weekly shopping
                             lists, meal ingredients, unit guidance, or
                             alternatives — grounded in our live store catalogue.
@@ -626,7 +774,7 @@ export function GroceryAssistantWidget() {
                     </div>
 
                     <div className="space-y-2">
-                      <p className="px-1 text-[11px] font-semibold tracking-wide text-emerald-900/70 uppercase">
+                      <p className="px-1 text-[11px] font-semibold tracking-wide text-cyan-200 uppercase">
                         Try asking
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -652,7 +800,12 @@ export function GroceryAssistantWidget() {
                               prefersReducedMotion ? undefined : { scale: 0.98 }
                             }
                             onClick={() => void sendMessage(question)}
-                            className="rounded-xl border border-emerald-200/90 bg-white/90 px-3 py-1.5 text-left text-xs font-medium text-emerald-950 shadow-[0_1px_2px_rgba(21,128,61,0.06)] backdrop-blur-sm transition-colors hover:border-primary/60 hover:bg-primary-soft hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
+                            className={cn(
+                              "max-w-full rounded-xl border border-white/25 bg-gradient-to-r px-3 py-1.5 text-left text-xs font-semibold break-words text-white shadow-[0_4px_14px_-4px_rgba(2,6,23,0.65)] transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:outline-none",
+                              SUGGESTION_CHIP_CLASSES[
+                                idx % SUGGESTION_CHIP_CLASSES.length
+                              ],
+                            )}
                           >
                             {question}
                           </motion.button>
@@ -680,14 +833,14 @@ export function GroceryAssistantWidget() {
                           ease: [0.22, 1, 0.36, 1],
                         }}
                         className={cn(
-                          "flex gap-2.5",
+                          "flex min-w-0 max-w-full gap-2.5",
                           isUser ? "justify-end" : "justify-start",
                         )}
                       >
                         {!isUser ? (
-                          <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-emerald-600 text-white shadow-sm ring-2 ring-white/80">
+                          <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 via-blue-500 to-cyan-400 text-white shadow-[0_0_14px_rgba(34,211,238,0.6)] ring-2 ring-white/30">
                             <Leaf
-                              className="size-3.5 text-[#a3e635]"
+                              className="size-3.5 text-white"
                               aria-hidden="true"
                             />
                           </div>
@@ -695,16 +848,16 @@ export function GroceryAssistantWidget() {
 
                         <div
                           className={cn(
-                            "max-w-[84%] space-y-2",
+                            "min-w-0 max-w-[84%] space-y-2",
                             isUser ? "items-end" : "items-start",
                           )}
                         >
                           <div
                             className={cn(
-                              "px-3.5 py-2.5 shadow-sm",
+                              "min-w-0 max-w-full px-3.5 py-2.5 shadow-sm",
                               isUser
-                                ? "rounded-2xl rounded-tr-md bg-gradient-to-br from-primary to-emerald-700 text-white"
-                                : "rounded-2xl rounded-tl-md border border-emerald-200/80 bg-white/92 text-foreground backdrop-blur-sm",
+                                ? "rounded-2xl rounded-tr-md bg-gradient-to-br from-fuchsia-600 via-purple-600 to-blue-600 text-white shadow-[0_8px_24px_-10px_rgba(217,70,239,0.85)]"
+                                : "rounded-2xl rounded-tl-md border border-white/15 bg-gradient-to-br from-[#1b0b3b] via-[#141b4d] to-[#082f3a] text-indigo-50 shadow-[0_8px_24px_-12px_rgba(2,6,23,0.85)]",
                             )}
                           >
                             {isUser ? (
@@ -718,8 +871,8 @@ export function GroceryAssistantWidget() {
                               className={cn(
                                 "mt-1.5 text-[10px]",
                                 isUser
-                                  ? "text-right text-emerald-100/80"
-                                  : "text-muted-foreground/80",
+                                  ? "text-right text-cyan-100/80"
+                                  : "text-indigo-200/70",
                               )}
                             >
                               {formatTime(msg.timestamp)}
@@ -730,7 +883,7 @@ export function GroceryAssistantWidget() {
                           msg.products &&
                           msg.products.length > 0 ? (
                             <div className="space-y-1.5">
-                              <p className="px-0.5 text-[10px] font-semibold tracking-wide text-emerald-900/70 uppercase">
+                              <p className="px-0.5 text-[10px] font-semibold tracking-wide text-cyan-200/90 uppercase">
                                 Matching Greenora products
                               </p>
                               <div className="space-y-1.5">
@@ -776,20 +929,20 @@ export function GroceryAssistantWidget() {
                       transition={{ duration: 0.2 }}
                       role="alert"
                       className={cn(
-                        "flex items-start gap-2.5 rounded-2xl border p-3 text-xs shadow-sm backdrop-blur-sm",
+                        "flex items-start gap-2.5 rounded-2xl border p-3 text-xs shadow-sm",
                         error.isRateLimit
-                          ? "border-amber-300/90 bg-amber-50/95 text-amber-950"
-                          : "border-red-200/90 bg-red-50/95 text-red-900",
+                          ? "border-amber-300/40 bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 text-white shadow-[0_8px_24px_-10px_rgba(245,158,11,0.85)]"
+                          : "border-rose-300/40 bg-gradient-to-r from-rose-700 via-red-600 to-rose-700 text-white shadow-[0_8px_24px_-10px_rgba(225,29,72,0.85)]",
                       )}
                     >
                       {error.isRateLimit ? (
                         <Clock
-                          className="mt-0.5 size-4 shrink-0 text-amber-600"
+                          className="mt-0.5 size-4 shrink-0 text-amber-100"
                           aria-hidden="true"
                         />
                       ) : (
                         <AlertCircle
-                          className="mt-0.5 size-4 shrink-0 text-red-600"
+                          className="mt-0.5 size-4 shrink-0 text-white"
                           aria-hidden="true"
                         />
                       )}
@@ -809,8 +962,8 @@ export function GroceryAssistantWidget() {
                           className={cn(
                             "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors",
                             error.isRateLimit
-                              ? "bg-amber-200/80 text-amber-950 hover:bg-amber-200"
-                              : "bg-red-100 text-red-900 hover:bg-red-200/80",
+                              ? "bg-white/20 text-white hover:bg-white/30"
+                              : "bg-white/20 text-white hover:bg-white/30",
                           )}
                         >
                           <RotateCcw className="size-3" aria-hidden="true" />
@@ -828,9 +981,9 @@ export function GroceryAssistantWidget() {
             {/* Composer */}
             <form
               onSubmit={handleSubmit}
-              className="shrink-0 border-t border-emerald-200/80 bg-white/95 px-3.5 py-3 backdrop-blur-sm"
+              className="shrink-0 border-t border-white/15 bg-gradient-to-r from-[#1a0b3b] via-[#0c1a4d] to-[#06343a] px-3.5 py-3"
             >
-              <div className="flex items-end gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/45 p-1.5 transition-colors focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/15">
+              <div className="flex items-end gap-2 rounded-2xl border border-white/20 bg-[#120a35] p-1.5 transition-colors focus-within:border-cyan-400/80 focus-within:bg-[#170d42] focus-within:ring-2 focus-within:ring-cyan-400/25">
                 <textarea
                   ref={textareaRef}
                   value={input}
@@ -840,7 +993,7 @@ export function GroceryAssistantWidget() {
                   placeholder="Ask about groceries, meals, or prices..."
                   aria-label="Ask Greenora AI Assistant"
                   disabled={isLoading}
-                  className="max-h-[108px] min-h-[38px] flex-1 resize-none bg-transparent px-2.5 py-2 text-[13px] leading-snug text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
+                  className="max-h-[108px] min-h-[38px] min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-[13px] leading-snug text-white placeholder:text-indigo-200/60 focus:outline-none disabled:opacity-60"
                 />
                 <motion.button
                   type="submit"
@@ -856,12 +1009,12 @@ export function GroceryAssistantWidget() {
                       ? undefined
                       : { scale: 0.94 }
                   }
-                  className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-emerald-700 text-white shadow-sm transition-opacity hover:from-primary-hover hover:to-emerald-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-500 via-blue-500 to-cyan-400 text-white shadow-[0_0_18px_-4px_rgba(59,130,246,0.85)] transition-opacity hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Send className="size-4" aria-hidden="true" />
                 </motion.button>
               </div>
-              <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] text-muted-foreground">
+              <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] text-indigo-200/75">
                 <span>Grounded in live Greenora products &amp; prices</span>
                 {input.length >= 800 ? (
                   <span
@@ -884,15 +1037,77 @@ export function GroceryAssistantWidget() {
       </AnimatePresence>
 
       {/* Floating Launcher Button */}
-      <div className="fixed right-4 bottom-4 z-50 sm:right-6 sm:bottom-6">
+      <div className="fixed right-5 bottom-5 z-50 sm:right-8 sm:bottom-8">
         {!isOpen && !prefersReducedMotion ? (
           <motion.span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full bg-primary/35"
-            animate={{ scale: [1, 1.24, 1], opacity: [0.45, 0, 0.45] }}
+            className="pointer-events-none absolute inset-0 rounded-full bg-fuchsia-500/50"
+            animate={{ scale: [1, 1.28, 1], opacity: [0.55, 0, 0.55] }}
             transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
           />
         ) : null}
+
+        <AnimatePresence>
+          {!isOpen ? (
+            <motion.span
+              key="ai-launcher-label"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, x: 10, scale: 0.9 }
+              }
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, x: 8, scale: 0.92 }
+              }
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute top-1/2 right-full mr-3 -translate-y-1/2"
+            >
+              <motion.span
+                animate={prefersReducedMotion ? undefined : { y: [0, -3, 0] }}
+                transition={{
+                  duration: 2.4,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="relative inline-flex items-center gap-1.5 overflow-hidden rounded-full px-3 py-1.5 text-[11px] font-bold whitespace-nowrap text-white shadow-[0_0_22px_rgba(168,85,247,0.65),0_0_34px_rgba(34,211,238,0.35)] ring-1 ring-white/30"
+              >
+                <motion.span
+                  aria-hidden="true"
+                  className="absolute inset-0"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(90deg, #c026d3, #7c3aed, #2563eb, #06b6d4, #10b981, #c026d3)",
+                    backgroundSize: "250% 100%",
+                  }}
+                  animate={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          backgroundPosition: [
+                            "0% 50%",
+                            "100% 50%",
+                            "0% 50%",
+                          ],
+                        }
+                  }
+                  transition={{
+                    duration: 4.5,
+                    repeat: Infinity,
+                    ease: "linear",
+                  }}
+                />
+                <Sparkles
+                  className="relative size-3 text-lime-200"
+                  aria-hidden="true"
+                />
+                <span className="relative">Ask Greenora AI</span>
+              </motion.span>
+            </motion.span>
+          ) : null}
+        </AnimatePresence>
 
         <motion.button
           type="button"
@@ -906,8 +1121,25 @@ export function GroceryAssistantWidget() {
           whileHover={prefersReducedMotion ? undefined : { scale: 1.06, y: -2 }}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
           transition={{ type: "spring", stiffness: 420, damping: 26 }}
-          className="relative flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-[#14532d] via-primary to-[#16a34a] text-white shadow-[0_10px_28px_-6px_rgba(21,128,61,0.55),0_4px_12px_rgba(15,23,42,0.18)] ring-2 ring-white/80 focus-visible:ring-4 focus-visible:ring-primary/40 focus-visible:outline-none sm:size-[58px]"
+          className="relative flex size-14 items-center justify-center rounded-full bg-[#7c3aed] text-white shadow-[0_10px_30px_-6px_rgba(168,85,247,0.75),0_6px_18px_-6px_rgba(34,211,238,0.55)] ring-2 ring-white/60 focus-visible:ring-4 focus-visible:ring-cyan-300/60 focus-visible:outline-none sm:size-[58px]"
         >
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full"
+            style={{
+              backgroundImage:
+                "linear-gradient(135deg, #c026d3, #7c3aed, #2563eb, #06b6d4, #10b981, #c026d3)",
+              backgroundSize: "250% 250%",
+            }}
+            animate={
+              prefersReducedMotion
+                ? undefined
+                : {
+                    backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
+                  }
+            }
+            transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+          />
           <AnimatePresence mode="wait" initial={false}>
             {isOpen ? (
               <motion.span
@@ -920,7 +1152,7 @@ export function GroceryAssistantWidget() {
                   prefersReducedMotion ? { opacity: 0 } : { rotate: 70, opacity: 0, scale: 0.7 }
                 }
                 transition={{ duration: 0.18 }}
-                className="flex items-center justify-center"
+                className="relative z-10 flex items-center justify-center"
               >
                 <X className="size-6" aria-hidden="true" />
               </motion.span>
@@ -935,12 +1167,12 @@ export function GroceryAssistantWidget() {
                   prefersReducedMotion ? { opacity: 0 } : { rotate: -70, opacity: 0, scale: 0.7 }
                 }
                 transition={{ duration: 0.18 }}
-                className="relative flex items-center justify-center"
+                className="relative z-10 flex items-center justify-center"
               >
-                <Sparkles className="size-6 text-[#a3e635]" aria-hidden="true" />
+                <Sparkles className="size-6 text-lime-200" aria-hidden="true" />
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#a3e635] ring-2 ring-[#14532d]"
+                  className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-cyan-300 ring-2 ring-[#4c1d95]"
                 />
               </motion.span>
             )}
