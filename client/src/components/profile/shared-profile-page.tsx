@@ -465,7 +465,7 @@ export function SharedProfilePage() {
                           <div className="rounded-xl border border-border/80 bg-surface/60 p-4">
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div className="flex items-start gap-2.5">
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-xs">
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-xs">
                                   <Store className="size-4" aria-hidden="true" />
                                 </span>
                                 <div>

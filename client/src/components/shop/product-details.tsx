@@ -230,7 +230,7 @@ export function ProductDetails({ productId }: { productId: string }) {
               )}
 
               {product.discountPercent > 0 ? (
-                <span className="absolute top-4 left-4 inline-flex items-center rounded-full bg-destructive px-3 py-1 text-xs font-semibold tracking-wide text-white shadow-sm">
+                <span className="absolute top-4 left-4 inline-flex items-center rounded-full bg-destructive px-3 py-1 text-xs font-semibold tracking-wide text-destructive-foreground shadow-sm">
                   -{formatDiscount(product.discountPercent)} OFF
                 </span>
               ) : null}
@@ -253,8 +253,8 @@ export function ProductDetails({ productId }: { productId: string }) {
                     product.stock <= 0
                       ? "border-destructive/20 bg-destructive/10 text-destructive"
                       : product.stock <= product.lowStockThreshold
-                        ? "border-amber-200 bg-amber-50 text-amber-800"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-700",
+                        ? "border-tone-amber-border bg-tone-amber-bg text-tone-amber-text"
+                        : "border-tone-emerald-border bg-tone-emerald-bg text-tone-emerald-text",
                   )}
                 >
                   {product.stock <= 0

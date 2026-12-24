@@ -152,7 +152,7 @@ export function ImageUpload({
           </>
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-white text-primary shadow-sm">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-card text-primary shadow-sm">
               <ImagePlus className="size-5" aria-hidden="true" />
             </span>
             <span className="text-xs font-medium">No image uploaded yet</span>
@@ -160,7 +160,7 @@ export function ImageUpload({
         )}
 
         {uploading ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/75 text-xs font-semibold text-primary backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/80 text-xs font-semibold text-primary backdrop-blur-sm">
             <Loader2 className="size-6 animate-spin" aria-hidden="true" />
             Uploading to ImgBB...
           </div>

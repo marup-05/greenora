@@ -306,7 +306,7 @@ export default function CheckoutPage() {
                   </dd>
                 </div>
                 {discountTotal > 0 ? (
-                  <div className="flex justify-between text-emerald-700">
+                  <div className="flex justify-between text-tone-emerald-text">
                     <dt>Discount</dt>
                     <dd className="font-semibold tabular-nums">
                       -{formatCurrency(discountTotal)}

@@ -116,7 +116,7 @@ function CheckoutSuccessContent() {
           />
         ) : (
           <Clock
-            className="mx-auto size-12 text-amber-600"
+            className="mx-auto size-12 text-tone-amber-text"
             aria-hidden="true"
           />
         )}

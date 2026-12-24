@@ -408,7 +408,7 @@ function RegisterForm() {
                       type="button"
                       onClick={handleRemovePhoto}
                       aria-label="Remove selected photo"
-                      className="absolute right-0 top-0 flex size-5 items-center justify-center rounded-full bg-destructive text-white shadow-xs"
+                      className="absolute right-0 top-0 flex size-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-xs"
                     >
                       <X className="size-3" aria-hidden="true" />
                     </button>

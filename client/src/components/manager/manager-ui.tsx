@@ -268,14 +268,14 @@ export function LoadingSpinner({
 
 const BADGE_TONES = {
   green: "border-primary/20 bg-primary-soft text-primary",
-  amber: "border-amber-200 bg-amber-50 text-amber-700",
-  red: "border-red-200 bg-red-50 text-red-700",
-  blue: "border-blue-200 bg-blue-50 text-blue-700",
-  violet: "border-violet-200 bg-violet-50 text-violet-700",
-  cyan: "border-cyan-200 bg-cyan-50 text-cyan-700",
-  sky: "border-sky-200 bg-sky-50 text-sky-700",
-  orange: "border-orange-200 bg-orange-50 text-orange-700",
-  slate: "border-slate-200 bg-slate-50 text-slate-600",
+  amber: "border-tone-amber-border bg-tone-amber-bg text-tone-amber-text",
+  red: "border-tone-red-border bg-tone-red-bg text-tone-red-text",
+  blue: "border-tone-blue-border bg-tone-blue-bg text-tone-blue-text",
+  violet: "border-tone-violet-border bg-tone-violet-bg text-tone-violet-text",
+  cyan: "border-tone-cyan-border bg-tone-cyan-bg text-tone-cyan-text",
+  sky: "border-tone-sky-border bg-tone-sky-bg text-tone-sky-text",
+  orange: "border-tone-orange-border bg-tone-orange-bg text-tone-orange-text",
+  slate: "border-tone-slate-border bg-tone-slate-bg text-tone-slate-text",
 } as const;
 
 type BadgeTone = keyof typeof BADGE_TONES;
@@ -539,7 +539,7 @@ export function ConfirmDialog({
                 className={cn(
                   "h-10 gap-2 rounded-xl px-4 text-sm font-semibold",
                   destructive
-                    ? "bg-destructive text-white hover:bg-destructive/90"
+                    ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     : "bg-primary text-primary-foreground hover:bg-primary-hover",
                 )}
               >

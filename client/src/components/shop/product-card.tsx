@@ -31,12 +31,12 @@ function getStockBadge(stock: number, threshold: number) {
   if (stock <= threshold) {
     return {
       label: `Low stock (${stock})`,
-      className: "border-amber-200 bg-amber-50 text-amber-800",
+      className: "border-tone-amber-border bg-tone-amber-bg text-tone-amber-text",
     };
   }
   return {
     label: "In stock",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    className: "border-tone-emerald-border bg-tone-emerald-bg text-tone-emerald-text",
   };
 }
 
@@ -102,7 +102,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
         <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-start justify-between gap-2">
           {hasDiscount ? (
-            <span className="inline-flex items-center rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-white shadow-sm">
+            <span className="inline-flex items-center rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-destructive-foreground shadow-sm">
               -{formatDiscount(product.discountPercent)} OFF
             </span>
           ) : (

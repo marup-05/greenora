@@ -644,7 +644,7 @@ export function ShopCatalog() {
           ) : null}
 
           {filtersMetaError ? (
-            <p className="text-xs text-amber-700">
+            <p className="text-xs text-tone-amber-text">
               Some filter options could not be loaded: {filtersMetaError}
             </p>
           ) : null}

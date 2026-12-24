@@ -517,7 +517,7 @@ export function StoreProductsPanel({
                               type="button"
                               variant="outline"
                               onClick={() => setDeleteTarget(product)}
-                              className="h-8 gap-1 rounded-lg border-red-200 px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50 hover:text-red-800"
+                              className="h-8 gap-1 rounded-lg border-tone-red-border px-2.5 text-xs font-semibold text-tone-red-text hover:bg-tone-red-bg"
                             >
                               <Trash2 className="size-3" aria-hidden="true" />
                               Delete

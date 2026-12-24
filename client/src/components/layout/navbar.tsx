@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { GreenoraLogo } from "@/components/brand/greenora-logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -228,6 +229,8 @@ export function Navbar({
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
+
           {showCart ? (
             <motion.div
               whileHover={prefersReducedMotion ? undefined : { y: -1 }}

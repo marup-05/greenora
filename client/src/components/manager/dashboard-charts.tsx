@@ -334,7 +334,7 @@ export function InventoryStatusBarChart({ data }: { data: ManagerDashboard }) {
     {
       label: "Inactive",
       count: kpis.inactiveProducts,
-      color: "bg-slate-400",
+      color: "bg-muted-foreground",
       hint: "Hidden from storefront",
     },
   ];

@@ -71,7 +71,7 @@ function SpecialOfferCard({
           </div>
         )}
 
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-white shadow-sm">
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-destructive-foreground shadow-sm">
           -{formatDiscount(product.discountPercent)} OFF
         </span>
       </Link>

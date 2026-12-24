@@ -11,6 +11,41 @@
     --color-primary-soft: var(--primary-soft);
     --color-brand-accent: var(--brand-accent);
     --color-surface: var(--surface);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-switch-thumb: var(--switch-thumb);
+    --color-footer-bg: var(--footer-bg);
+    --color-footer-border: var(--footer-border);
+    --color-footer-foreground: var(--footer-foreground);
+    --color-footer-muted: var(--footer-muted);
+    --color-footer-subtle: var(--footer-subtle);
+    --color-footer-strong: var(--footer-strong);
+    --color-tone-amber-bg: var(--tone-amber-bg);
+    --color-tone-amber-border: var(--tone-amber-border);
+    --color-tone-amber-text: var(--tone-amber-text);
+    --color-tone-emerald-bg: var(--tone-emerald-bg);
+    --color-tone-emerald-border: var(--tone-emerald-border);
+    --color-tone-emerald-text: var(--tone-emerald-text);
+    --color-tone-red-bg: var(--tone-red-bg);
+    --color-tone-red-border: var(--tone-red-border);
+    --color-tone-red-text: var(--tone-red-text);
+    --color-tone-blue-bg: var(--tone-blue-bg);
+    --color-tone-blue-border: var(--tone-blue-border);
+    --color-tone-blue-text: var(--tone-blue-text);
+    --color-tone-violet-bg: var(--tone-violet-bg);
+    --color-tone-violet-border: var(--tone-violet-border);
+    --color-tone-violet-text: var(--tone-violet-text);
+    --color-tone-cyan-bg: var(--tone-cyan-bg);
+    --color-tone-cyan-border: var(--tone-cyan-border);
+    --color-tone-cyan-text: var(--tone-cyan-text);
+    --color-tone-sky-bg: var(--tone-sky-bg);
+    --color-tone-sky-border: var(--tone-sky-border);
+    --color-tone-sky-text: var(--tone-sky-text);
+    --color-tone-orange-bg: var(--tone-orange-bg);
+    --color-tone-orange-border: var(--tone-orange-border);
+    --color-tone-orange-text: var(--tone-orange-text);
+    --color-tone-slate-bg: var(--tone-slate-bg);
+    --color-tone-slate-border: var(--tone-slate-border);
+    --color-tone-slate-text: var(--tone-slate-text);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,6 +87,7 @@
 }
 
 :root {
+    color-scheme: light;
     --background: #ffffff;
     --surface: #f8fafc;
     --foreground: #0f172a;
@@ -71,57 +107,140 @@
     --accent: #f0fdf4;
     --accent-foreground: #15803d;
     --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --switch-thumb: #ffffff;
     --border: #e2e8f0;
     --input: #cbd5e1;
     --ring: #15803d;
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
+    --chart-1: #15803d;
+    --chart-2: #22c55e;
+    --chart-3: #0ea5e9;
+    --chart-4: #f59e0b;
+    --chart-5: #8b5cf6;
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: #f8fafc;
+    --sidebar-foreground: #0f172a;
+    --sidebar-primary: #15803d;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f0fdf4;
+    --sidebar-accent-foreground: #15803d;
+    --sidebar-border: #e2e8f0;
+    --sidebar-ring: #15803d;
+
+    /* Status tones */
+    --tone-amber-bg: #fffbeb;
+    --tone-amber-border: #fde68a;
+    --tone-amber-text: #b45309;
+    --tone-emerald-bg: #ecfdf5;
+    --tone-emerald-border: #a7f3d0;
+    --tone-emerald-text: #047857;
+    --tone-red-bg: #fef2f2;
+    --tone-red-border: #fecaca;
+    --tone-red-text: #b91c1c;
+    --tone-blue-bg: #eff6ff;
+    --tone-blue-border: #bfdbfe;
+    --tone-blue-text: #1d4ed8;
+    --tone-violet-bg: #f5f3ff;
+    --tone-violet-border: #ddd6fe;
+    --tone-violet-text: #6d28d9;
+    --tone-cyan-bg: #ecfeff;
+    --tone-cyan-border: #a5f3fc;
+    --tone-cyan-text: #0e7490;
+    --tone-sky-bg: #f0f9ff;
+    --tone-sky-border: #bae6fd;
+    --tone-sky-text: #0369a1;
+    --tone-orange-bg: #fff7ed;
+    --tone-orange-border: #fed7aa;
+    --tone-orange-text: #c2410c;
+    --tone-slate-bg: #f8fafc;
+    --tone-slate-border: #e2e8f0;
+    --tone-slate-text: #475569;
+
+    /* Brand footer surface */
+    --footer-bg: #022c22;
+    --footer-border: rgba(6, 78, 59, 0.8);
+    --footer-foreground: #ecfdf5;
+    --footer-muted: rgba(209, 250, 229, 0.75);
+    --footer-subtle: rgba(209, 250, 229, 0.6);
+    --footer-strong: #ffffff;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    color-scheme: dark;
+    --background: #07130f;
+    --surface: #0b1c16;
+    --foreground: #eefaf3;
+    --card: #0f241c;
+    --card-foreground: #eefaf3;
+    --popover: #112a20;
+    --popover-foreground: #eefaf3;
+    --primary: #4ade80;
+    --primary-hover: #86efac;
+    --primary-foreground: #052e16;
+    --primary-soft: #103126;
+    --brand-accent: #bef264;
+    --secondary: #163328;
+    --secondary-foreground: #eefaf3;
+    --muted: #12291f;
+    --muted-foreground: #9db5a9;
+    --accent: #123326;
+    --accent-foreground: #86efac;
+    --destructive: #f87171;
+    --destructive-foreground: #2a0c0c;
+    --switch-thumb: #f0fdf4;
+    --border: #1d3b30;
+    --input: #2a5042;
+    --ring: #4ade80;
+    --chart-1: #4ade80;
+    --chart-2: #22c55e;
+    --chart-3: #38bdf8;
+    --chart-4: #fbbf24;
+    --chart-5: #a78bfa;
+    --sidebar: #0b1c16;
+    --sidebar-foreground: #eefaf3;
+    --sidebar-primary: #4ade80;
+    --sidebar-primary-foreground: #052e16;
+    --sidebar-accent: #103126;
+    --sidebar-accent-foreground: #86efac;
+    --sidebar-border: #1d3b30;
+    --sidebar-ring: #4ade80;
+
+    /* Status tones */
+    --tone-amber-bg: #2a2110;
+    --tone-amber-border: #5c451a;
+    --tone-amber-text: #fcd34d;
+    --tone-emerald-bg: #0e2a20;
+    --tone-emerald-border: #1f5a43;
+    --tone-emerald-text: #6ee7b7;
+    --tone-red-bg: #2a1414;
+    --tone-red-border: #5c2626;
+    --tone-red-text: #fca5a5;
+    --tone-blue-bg: #10223a;
+    --tone-blue-border: #244675;
+    --tone-blue-text: #93c5fd;
+    --tone-violet-bg: #1e1738;
+    --tone-violet-border: #3f326e;
+    --tone-violet-text: #c4b5fd;
+    --tone-cyan-bg: #0d2730;
+    --tone-cyan-border: #1e5261;
+    --tone-cyan-text: #67e8f9;
+    --tone-sky-bg: #0d2434;
+    --tone-sky-border: #1e4b66;
+    --tone-sky-text: #7dd3fc;
+    --tone-orange-bg: #2b1c10;
+    --tone-orange-border: #61391a;
+    --tone-orange-text: #fdba74;
+    --tone-slate-bg: #11271f;
+    --tone-slate-border: #29473b;
+    --tone-slate-text: #b8cbc2;
+
+    /* Brand footer surface */
+    --footer-bg: #040d0a;
+    --footer-border: rgba(74, 222, 128, 0.14);
+    --footer-foreground: #ecfdf5;
+    --footer-muted: rgba(209, 250, 229, 0.66);
+    --footer-subtle: rgba(209, 250, 229, 0.5);
+    --footer-strong: #ffffff;
 }
 
 @layer base {
@@ -134,4 +253,16 @@
   html {
     @apply font-sans;
     }
+}
+
+/* Subtle, non-layout-shifting color transitions when switching themes. */
+@media (prefers-reduced-motion: no-preference) {
+  *,
+  *::before,
+  *::after {
+    transition-property: background-color, border-color, color, fill, stroke,
+      outline-color, text-decoration-color, box-shadow;
+    transition-duration: 200ms;
+    transition-timing-function: ease;
+  }
 }

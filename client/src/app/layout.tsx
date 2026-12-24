@@ -5,6 +5,10 @@ import { CartProvider } from "@/components/cart/cart-provider";
 import { GroceryAssistantWidget } from "@/components/ai/grocery-assistant-widget";
 import { SiteNavbar } from "@/components/layout/site-navbar";
 import { SiteFooter } from "@/components/layout/site-footer";
+import {
+  ThemeProvider,
+  themeInitScript,
+} from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -32,15 +36,24 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={cn("font-sans", inter.variable)}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn("font-sans", inter.variable)}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <CartProvider>
-          <SiteNavbar />
-          {children}
-          <SiteFooter />
-          <GroceryAssistantWidget />
-        </CartProvider>
-        <Toaster position="top-right" richColors closeButton />
+        <ThemeProvider>
+          <CartProvider>
+            <SiteNavbar />
+            {children}
+            <SiteFooter />
+            <GroceryAssistantWidget />
+          </CartProvider>
+          <Toaster position="top-right" richColors closeButton />
+        </ThemeProvider>
       </body>
     </html>
   );

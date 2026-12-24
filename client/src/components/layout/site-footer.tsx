@@ -40,7 +40,7 @@ export function SiteFooter() {
   }
 
   return (
-    <footer className="w-full border-t border-emerald-900/80 bg-emerald-950 text-emerald-50">
+    <footer className="w-full border-t border-footer-border bg-footer-bg text-footer-foreground">
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
           {/* Brand */}
@@ -48,11 +48,11 @@ export function SiteFooter() {
             <Link
               href="/"
               aria-label="Greenora Home"
-              className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950"
+              className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-footer-bg"
             >
               <GreenoraLogo className="[&_span]:text-white [&_span>span]:text-brand-accent" />
             </Link>
-            <p className="mt-3 text-sm leading-relaxed text-emerald-100/75">
+            <p className="mt-3 text-sm leading-relaxed text-footer-muted">
               Smart multi-store grocery marketplace bringing fresh produce,
               pantry staples, and daily deals together in one seamless platform.
             </p>
@@ -68,7 +68,7 @@ export function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-emerald-100/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:underline"
+                    className="text-footer-muted transition-colors hover:text-footer-strong focus-visible:outline-none focus-visible:underline"
                   >
                     {link.label}
                   </Link>
@@ -87,7 +87,7 @@ export function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-emerald-100/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:underline"
+                    className="text-footer-muted transition-colors hover:text-footer-strong focus-visible:outline-none focus-visible:underline"
                   >
                     {link.label}
                   </Link>
@@ -106,7 +106,7 @@ export function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="inline-flex items-center gap-1 text-emerald-100/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:underline"
+                    className="inline-flex items-center gap-1 text-footer-muted transition-colors hover:text-footer-strong focus-visible:outline-none focus-visible:underline"
                   >
                     {link.label}
                     <ArrowUpRight className="size-3.5 opacity-70" aria-hidden="true" />
@@ -114,13 +114,13 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs leading-relaxed text-emerald-100/60">
+            <p className="mt-3 text-xs leading-relaxed text-footer-subtle">
               Orders are fulfilled directly by active Greenora partner stores.
             </p>
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-emerald-800/70 pt-5 text-xs text-emerald-100/65 sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-footer-border pt-5 text-xs text-footer-subtle sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} Greenora. All rights reserved.</p>
           <p>Fresh groceries from trusted local stores.</p>
         </div>

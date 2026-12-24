@@ -207,7 +207,7 @@ function OrderCard({
                 variant="outline"
                 onClick={() => onCancel(order)}
                 disabled={busy}
-                className="h-10 gap-2 rounded-xl border-red-200 px-3.5 text-xs font-semibold text-red-700 hover:bg-red-50 hover:text-red-800"
+                className="h-10 gap-2 rounded-xl border-tone-red-border px-3.5 text-xs font-semibold text-tone-red-text hover:bg-tone-red-bg"
               >
                 <X className="size-4" aria-hidden="true" />
                 Cancel order
@@ -297,7 +297,7 @@ function OrderCard({
                 </dl>
 
                 {order.cancelReason ? (
-                  <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-700">
+                  <div className="mt-3 rounded-lg border border-tone-red-border bg-tone-red-bg px-3 py-2 text-xs leading-relaxed text-tone-red-text">
                     <span className="font-semibold">Cancellation reason: </span>
                     {order.cancelReason}
                   </div>

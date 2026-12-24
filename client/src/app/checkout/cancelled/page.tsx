@@ -36,7 +36,7 @@ function CheckoutCancelledContent() {
       {status === "cancelling" ? (
         <Loader2 className="mx-auto size-10 animate-spin text-primary" aria-hidden="true" />
       ) : (
-        <XCircle className="mx-auto size-12 text-amber-600" aria-hidden="true" />
+        <XCircle className="mx-auto size-12 text-tone-amber-text" aria-hidden="true" />
       )}
       <h1 className="mt-3 text-2xl font-bold text-foreground">
         Checkout Cancelled

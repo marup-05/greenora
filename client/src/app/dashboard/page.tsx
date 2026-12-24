@@ -40,10 +40,10 @@ interface StatCardProps {
 }
 
 const TONE_CLASSES: Record<StatCardProps["tone"], string> = {
-  blue: "bg-blue-50 text-blue-700",
-  amber: "bg-amber-50 text-amber-700",
+  blue: "bg-tone-blue-bg text-tone-blue-text",
+  amber: "bg-tone-amber-bg text-tone-amber-text",
   green: "bg-primary-soft text-primary",
-  red: "bg-red-50 text-red-700",
+  red: "bg-tone-red-bg text-tone-red-text",
 };
 
 function StatCard({

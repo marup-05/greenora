@@ -133,7 +133,7 @@ function CartItemRow({ item }: { item: CartItem }) {
           <span
             className={cn(
               "text-xs font-medium",
-              atMaxStock ? "text-amber-700" : "text-muted-foreground",
+              atMaxStock ? "text-tone-amber-text" : "text-muted-foreground",
             )}
           >
             {atMaxStock
@@ -305,7 +305,7 @@ export function CartPageContent() {
                   </div>
 
                   {discountTotal > 0 ? (
-                    <div className="flex items-center justify-between text-emerald-700">
+                    <div className="flex items-center justify-between text-tone-emerald-text">
                       <dt>Discount savings</dt>
                       <dd className="font-semibold tabular-nums">
                         -{formatCurrency(discountTotal)}

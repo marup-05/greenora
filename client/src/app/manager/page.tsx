@@ -311,7 +311,7 @@ export default function ManagerOverviewPage() {
       {noStore ? (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-2xl border border-tone-amber-border bg-tone-amber-bg p-4 text-sm text-tone-amber-text sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-2.5">
             <Store className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -608,7 +608,7 @@ export default function ManagerOverviewPage() {
             <div className="space-y-4">
               {effectiveDashboard.outOfStockProducts.length > 0 ? (
                 <div>
-                  <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-red-700">
+                  <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-tone-red-text">
                     <AlertTriangle className="size-3.5" aria-hidden="true" />
                     Out of stock ({kpis.outOfStockCount})
                   </p>
@@ -616,9 +616,9 @@ export default function ManagerOverviewPage() {
                     {effectiveDashboard.outOfStockProducts.map((product) => (
                       <li
                         key={product.productId}
-                        className="flex items-center gap-2.5 rounded-xl border border-red-200/70 bg-red-50/60 p-2"
+                        className="flex items-center gap-2.5 rounded-xl border border-tone-red-border bg-tone-red-bg p-2"
                       >
-                        <span className="size-9 shrink-0 overflow-hidden rounded-lg bg-white">
+                        <span className="size-9 shrink-0 overflow-hidden rounded-lg bg-card">
                           {product.imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -632,13 +632,13 @@ export default function ManagerOverviewPage() {
                           <p className="truncate text-xs font-semibold text-foreground">
                             {product.name}
                           </p>
-                          <p className="text-[11px] text-red-700">
+                          <p className="text-[11px] text-tone-red-text">
                             0 {product.unit} left
                           </p>
                         </div>
                         <Link
                           href="/manager/inventory"
-                          className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           Restock
                         </Link>
@@ -650,7 +650,7 @@ export default function ManagerOverviewPage() {
 
               {effectiveDashboard.lowStockProducts.length > 0 ? (
                 <div>
-                  <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+                  <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-tone-amber-text">
                     <AlertTriangle className="size-3.5" aria-hidden="true" />
                     Low stock ({kpis.lowStockCount})
                   </p>
@@ -658,9 +658,9 @@ export default function ManagerOverviewPage() {
                     {effectiveDashboard.lowStockProducts.map((product) => (
                       <li
                         key={product.productId}
-                        className="flex items-center gap-2.5 rounded-xl border border-amber-200/70 bg-amber-50/60 p-2"
+                        className="flex items-center gap-2.5 rounded-xl border border-tone-amber-border bg-tone-amber-bg p-2"
                       >
-                        <span className="size-9 shrink-0 overflow-hidden rounded-lg bg-white">
+                        <span className="size-9 shrink-0 overflow-hidden rounded-lg bg-card">
                           {product.imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -674,14 +674,14 @@ export default function ManagerOverviewPage() {
                           <p className="truncate text-xs font-semibold text-foreground">
                             {product.name}
                           </p>
-                          <p className="text-[11px] text-amber-700">
+                          <p className="text-[11px] text-tone-amber-text">
                             {formatNumber(product.stock)} {product.unit} left ·
                             threshold {formatNumber(product.lowStockThreshold)}
                           </p>
                         </div>
                         <Link
                           href="/manager/inventory"
-                          className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           Restock
                         </Link>

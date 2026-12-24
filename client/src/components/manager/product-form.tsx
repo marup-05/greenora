@@ -555,7 +555,7 @@ export function ProductForm({ productId }: { productId?: string }) {
       {storeError && !storeMissing && !assignedStore && !product?.store ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+          className="flex items-start gap-2.5 rounded-2xl border border-tone-amber-border bg-tone-amber-bg px-4 py-3 text-sm text-tone-amber-text"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>
@@ -567,7 +567,7 @@ export function ProductForm({ productId }: { productId?: string }) {
       {noCategoriesAvailable ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+          className="flex items-start gap-2.5 rounded-2xl border border-tone-amber-border bg-tone-amber-bg px-4 py-3 text-sm text-tone-amber-text"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>
@@ -1100,13 +1100,13 @@ export function ProductForm({ productId }: { productId?: string }) {
                   disabled={submitting}
                   className={cn(
                     "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60",
-                    form.isActive ? "bg-primary" : "bg-slate-300",
+                    form.isActive ? "bg-primary" : "bg-input",
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "inline-block size-5 rounded-full bg-white shadow-sm transition-transform",
+                      "inline-block size-5 rounded-full bg-switch-thumb shadow-sm transition-transform",
                       form.isActive ? "translate-x-5" : "translate-x-0.5",
                     )}
                   />
