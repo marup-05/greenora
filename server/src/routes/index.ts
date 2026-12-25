@@ -15,6 +15,10 @@ import {
 import { cartRouter } from "../modules/cart/cart.routes.js";
 import { wishlistRouter } from "../modules/wishlist/wishlist.routes.js";
 import {
+  adminReviewsRouter,
+  productReviewsRouter,
+} from "../modules/reviews/review.routes.js";
+import {
   checkoutsRouter,
   paymentsRouter,
 } from "../modules/checkouts/checkout.routes.js";
@@ -41,8 +45,10 @@ apiRouter.use("/dashboards", dashboardsRouter);
 apiRouter.use("/admin/stores", adminStoresRouter);
 apiRouter.use("/categories", categoriesRouter);
 apiRouter.use("/admin/categories", adminCategoriesRouter);
+apiRouter.use("/products/:productId/reviews", productReviewsRouter);
 apiRouter.use("/products", productsRouter);
 apiRouter.use("/admin/products", adminProductsRouter);
+apiRouter.use("/admin/reviews", adminReviewsRouter);
 apiRouter.use("/admin/users", adminUsersRouter);
 apiRouter.use("/admin/transactions", adminTransactionsRouter);
 apiRouter.use("/orders", customerOrdersRouter);

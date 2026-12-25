@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
@@ -26,11 +26,14 @@ import {
   ProductCard,
   ProductCardSkeleton,
 } from "@/components/shop/product-card";
+import { ProductReviews } from "@/components/reviews/product-reviews";
+import { StarRating } from "@/components/reviews/star-rating";
 import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { ApiError, apiRequest, getErrorMessage } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { formatCurrency } from "@/lib/format";
 import type { PaginatedResult, Product } from "@/lib/manager-types";
+import type { ReviewSummary } from "@/lib/review-types";
 import { cn } from "@/lib/utils";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -55,6 +58,17 @@ export function ProductDetails({ productId }: { productId: string }) {
   const [selectedQty, setSelectedQty] = useState(1);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [relatedLoadedKey, setRelatedLoadedKey] = useState<string | null>(null);
+  const [reviewSummary, setReviewSummary] = useState<{
+    averageRating: number;
+    totalReviews: number;
+  } | null>(null);
+
+  const handleReviewSummaryChange = useCallback((summary: ReviewSummary) => {
+    setReviewSummary({
+      averageRating: summary.averageRating,
+      totalReviews: summary.totalReviews,
+    });
+  }, []);
 
   const currentProductId = product?._id ?? null;
   const relatedCategoryId =
@@ -77,6 +91,11 @@ export function ProductDetails({ productId }: { productId: string }) {
     : 0;
   const clampedQty =
     remainingStock > 0 ? Math.min(Math.max(1, selectedQty), remainingStock) : 1;
+
+  const displayAverageRating =
+    reviewSummary?.averageRating ?? product?.averageRating ?? 0;
+  const displayReviewCount =
+    reviewSummary?.totalReviews ?? product?.reviewCount ?? 0;
 
   const requestKey = `${productId}:${reloadToken}`;
   const loading = loadedKey !== requestKey;
@@ -102,6 +121,10 @@ export function ProductDetails({ productId }: { productId: string }) {
       .then((data) => {
         if (!active) return;
         setProduct(data.product);
+        setReviewSummary({
+          averageRating: data.product.averageRating ?? 0,
+          totalReviews: data.product.reviewCount ?? 0,
+        });
         setError(null);
         setNotFound(false);
         setImageFailed(false);
@@ -333,6 +356,31 @@ export function ProductDetails({ productId }: { productId: string }) {
                 {product.name}
               </h1>
 
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <StarRating value={displayAverageRating} size="sm" />
+                {displayReviewCount > 0 ? (
+                  <>
+                    <span className="text-sm font-semibold text-foreground tabular-nums">
+                      {displayAverageRating.toFixed(1)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      ({displayReviewCount}{" "}
+                      {displayReviewCount === 1 ? "review" : "reviews"})
+                    </span>
+                    <a
+                      href="#reviews"
+                      className="rounded text-xs font-semibold text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      See reviews
+                    </a>
+                  </>
+                ) : (
+                  <span className="text-xs font-medium text-muted-foreground">
+                    No reviews yet
+                  </span>
+                )}
+              </div>
+
               <div className="mt-4 flex flex-wrap items-baseline gap-2.5 border-b border-border/70 pb-5">
                 <span className="text-3xl font-bold tracking-tight text-primary tabular-nums">
                   {formatCurrency(
@@ -508,6 +556,14 @@ export function ProductDetails({ productId }: { productId: string }) {
             </motion.div>
           </motion.article>
         )}
+
+        {!loading && !notFound && !error && product ? (
+          <ProductReviews
+            key={product._id}
+            productId={product._id}
+            onSummaryChange={handleReviewSummaryChange}
+          />
+        ) : null}
 
         {!loading && !notFound && !error && product && showRelated ? (
           <section aria-labelledby="related-products-heading" className="mt-10">

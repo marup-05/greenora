@@ -2,6 +2,7 @@
 import type { AuthenticatedUser } from "../../middlewares/auth.middleware.js";
 import { CategoryModel } from "../../models/category.model.js";
 import { ProductModel, type Product } from "../../models/product.model.js";
+import { ReviewModel } from "../../models/review.model.js";
 import { StoreModel } from "../../models/store.model.js";
 import { AppError } from "../../utils/app-error.js";
 import { buildPaginationMeta } from "../../utils/pagination.js";
@@ -200,9 +201,52 @@ async function buildProductFilter(
   return filter;
 }
 
+async function getProductRatingsById(
+  productIds: Types.ObjectId[],
+): Promise<Map<string, { averageRating: number; reviewCount: number }>> {
+  const ratings = new Map<
+    string,
+    { averageRating: number; reviewCount: number }
+  >();
+
+  if (productIds.length === 0) {
+    return ratings;
+  }
+
+  const rows = await ReviewModel.aggregate<{
+    _id: Types.ObjectId;
+    averageRating: number;
+    reviewCount: number;
+  }>([
+    {
+      $match: {
+        productId: { $in: productIds },
+        status: "APPROVED",
+      },
+    },
+    {
+      $group: {
+        _id: "$productId",
+        averageRating: { $avg: "$rating" },
+        reviewCount: { $sum: 1 },
+      },
+    },
+  ]);
+
+  for (const row of rows) {
+    ratings.set(String(row._id), {
+      averageRating: Math.round(Number(row.averageRating) * 10) / 10,
+      reviewCount: Number(row.reviewCount ?? 0),
+    });
+  }
+
+  return ratings;
+}
+
 async function runProductList(
   filter: QueryFilter<Product>,
   query: ProductListQuery | AdminProductListQuery,
+  includeRatings = false,
 ) {
   const skip = (query.page - 1) * query.limit;
   const sort = SORT_MAP[query.sort] ?? SORT_MAP.newest;
@@ -218,8 +262,22 @@ async function runProductList(
     ProductModel.countDocuments(filter),
   ]);
 
+  const ratings = includeRatings
+    ? await getProductRatingsById(
+        docs.map((doc) => new Types.ObjectId(String(doc._id))),
+      )
+    : null;
+
   return {
-    items: docs.map((doc) => serializeProduct(doc as LooseRecord)),
+    items: docs.map((doc) => {
+      const product = serializeProduct(doc as LooseRecord);
+      if (ratings) {
+        const rating = ratings.get(String(doc._id));
+        product.averageRating = rating?.averageRating ?? 0;
+        product.reviewCount = rating?.reviewCount ?? 0;
+      }
+      return product;
+    }),
     meta: {
       ...buildPaginationMeta(totalProducts, query.page, query.limit),
       totalProducts,
@@ -232,7 +290,7 @@ export async function listPublicProducts(query: ProductListQuery) {
   if (!filter) {
     return emptyProductResult(query.page, query.limit);
   }
-  return runProductList(filter, query);
+  return runProductList(filter, query, true);
 }
 
 export async function listAdminProducts(query: AdminProductListQuery) {
@@ -316,6 +374,13 @@ export async function getProductByIdForUser(
   }
 
   const product = serializeProduct(doc as LooseRecord);
+  const ratings = await getProductRatingsById([
+    new Types.ObjectId(String(doc._id)),
+  ]);
+  const rating = ratings.get(String(doc._id));
+  product.averageRating = rating?.averageRating ?? 0;
+  product.reviewCount = rating?.reviewCount ?? 0;
+
   const storeIsActive = product.store?.status === "ACTIVE";
   const isPublicVisible = product.isActive === true && storeIsActive;
 

@@ -72,6 +72,8 @@ export interface Product {
   updatedAt: string;
   category?: Category | null;
   store?: Store | null;
+  averageRating?: number;
+  reviewCount?: number;
 }
 
 export interface PaginationMeta {

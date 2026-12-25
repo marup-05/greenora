@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ImageOff, Plus, Store as StoreIcon } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
+import { StarRating } from "@/components/reviews/star-rating";
 import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { formatCurrency } from "@/lib/format";
 import type { Product } from "@/lib/manager-types";
@@ -65,6 +66,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const hasDiscount = product.discountPercent > 0;
   const displayPrice = hasDiscount ? product.effectivePrice : product.price;
   const stockBadge = getStockBadge(product.stock, product.lowStockThreshold);
+  const averageRating = product.averageRating ?? 0;
+  const reviewCount = product.reviewCount ?? 0;
 
   return (
     <motion.article
@@ -148,6 +151,18 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             <StoreIcon className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
             <span className="truncate">{storeName}</span>
           </p>
+        ) : null}
+
+        {reviewCount > 0 ? (
+          <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+            <StarRating value={averageRating} size="xs" />
+            <span className="font-semibold text-foreground tabular-nums">
+              {averageRating.toFixed(1)}
+            </span>
+            <span className="text-muted-foreground">
+              ({reviewCount})
+            </span>
+          </div>
         ) : null}
 
         <div className="mt-auto pt-4">

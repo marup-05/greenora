@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ChevronDown,
-  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -34,7 +33,6 @@ export interface NavbarUser {
 export interface NavbarProps {
   user?: NavbarUser | null;
   cartCount?: number;
-  wishlistCount?: number;
   onLogout?: () => void | Promise<void>;
 }
 
@@ -53,39 +51,6 @@ const NAV_LINKS = [
 ] as const;
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-function NavCountBadge({ count }: { count: number }) {
-  const prefersReducedMotion = useReducedMotion();
-
-  return (
-    <AnimatePresence mode="popLayout" initial={false}>
-      {count > 0 ? (
-        <motion.span
-          key={count}
-          initial={
-            prefersReducedMotion
-              ? { opacity: 0 }
-              : { opacity: 0, scale: 0.6 }
-          }
-          animate={
-            prefersReducedMotion
-              ? { opacity: 1 }
-              : { opacity: 1, scale: [1, 1.15, 1] }
-          }
-          exit={
-            prefersReducedMotion
-              ? { opacity: 0 }
-              : { opacity: 0, scale: 0.6 }
-          }
-          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-          className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-none text-primary-foreground tabular-nums"
-        >
-          {count > 99 ? "99+" : count}
-        </motion.span>
-      ) : null}
-    </AnimatePresence>
-  );
-}
 
 function UserAvatar({
   user,
@@ -135,7 +100,6 @@ function UserAvatar({
 export function Navbar({
   user = null,
   cartCount = 0,
-  wishlistCount = 0,
   onLogout,
 }: NavbarProps) {
   const pathname = usePathname();
@@ -146,12 +110,7 @@ export function Navbar({
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   const safeCartCount = Math.max(0, Math.floor(cartCount));
-  const safeWishlistCount = Math.max(0, Math.floor(wishlistCount));
   const showCart = !user || user.role === "CUSTOMER";
-  const showWishlist = !user || user.role === "CUSTOMER";
-  const wishlistLabel = `Wishlist, ${safeWishlistCount} ${
-    safeWishlistCount === 1 ? "item" : "items"
-  } saved`;
   const dashboardTarget = user ? ROLE_DASHBOARD_MAP[user.role] : null;
 
   useEffect(() => {
@@ -243,33 +202,6 @@ export function Navbar({
               </motion.div>
             );
           })}
-
-          {showWishlist ? (
-            <motion.div
-              className="hidden lg:block"
-              whileHover={prefersReducedMotion ? undefined : { y: -1 }}
-              whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-              transition={{ duration: 0.15 }}
-            >
-              <Link
-                href="/wishlist"
-                aria-current={
-                  isLinkActive("/wishlist") ? "page" : undefined
-                }
-                aria-label={wishlistLabel}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isLinkActive("/wishlist")
-                    ? "bg-primary-soft text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                <Heart className="size-4" aria-hidden="true" />
-                Wishlist
-                <NavCountBadge count={safeWishlistCount} />
-              </Link>
-            </motion.div>
-          ) : null}
 
           {user && dashboardTarget ? (
             <motion.div
@@ -467,28 +399,6 @@ export function Navbar({
                           </Link>
                         ) : null}
 
-                        {showWishlist ? (
-                          <Link
-                            role="menuitem"
-                            href="/wishlist"
-                            onClick={() => setProfileOpen(false)}
-                            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            <Heart
-                              className="size-4 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                            Wishlist
-                            {safeWishlistCount > 0 ? (
-                              <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-soft px-1.5 text-[11px] font-semibold text-primary tabular-nums">
-                                {safeWishlistCount > 99
-                                  ? "99+"
-                                  : safeWishlistCount}
-                              </span>
-                            ) : null}
-                          </Link>
-                        ) : null}
-
                         <Link
                           role="menuitem"
                           href="/profile"
@@ -588,27 +498,6 @@ export function Navbar({
                   </Link>
                 );
               })}
-
-              {showWishlist ? (
-                <Link
-                  href="/wishlist"
-                  aria-current={
-                    isLinkActive("/wishlist") ? "page" : undefined
-                  }
-                  aria-label={wishlistLabel}
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    "flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isLinkActive("/wishlist")
-                      ? "bg-primary-soft text-primary"
-                      : "text-foreground hover:bg-muted",
-                  )}
-                >
-                  <Heart className="size-4" aria-hidden="true" />
-                  Wishlist
-                  <NavCountBadge count={safeWishlistCount} />
-                </Link>
-              ) : null}
 
               {user && dashboardTarget ? (
                 <>

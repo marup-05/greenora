@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import {
   CreditCard,
   LayoutDashboard,
+  MessageSquareText,
   ShieldCheck,
   UserRound,
   Users,
@@ -23,6 +24,12 @@ const ADMIN_NAV_ITEMS = [
     href: "/admin/transactions",
     label: "Transactions",
     icon: CreditCard,
+    exact: false,
+  },
+  {
+    href: "/admin/reviews",
+    label: "Reviews",
+    icon: MessageSquareText,
     exact: false,
   },
   { href: "/profile", label: "Profile", icon: UserRound, exact: true },
