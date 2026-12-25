@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ImageOff, Plus, Store as StoreIcon } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { formatCurrency } from "@/lib/format";
 import type { Product } from "@/lib/manager-types";
 import { cn } from "@/lib/utils";
@@ -76,7 +77,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         delay: prefersReducedMotion ? 0 : Math.min(index * 0.04, 0.24),
         ease: EASE,
       }}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-md"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-md"
     >
       <Link
         href={`/products/${product._id}`}
@@ -100,14 +101,12 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           </div>
         )}
 
-        <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-start justify-between gap-2">
+        <div className="pointer-events-none absolute top-3 left-3 flex flex-col items-start gap-1.5">
           {hasDiscount ? (
             <span className="inline-flex items-center rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-destructive-foreground shadow-sm">
               -{formatDiscount(product.discountPercent)} OFF
             </span>
-          ) : (
-            <span />
-          )}
+          ) : null}
 
           <span
             className={cn(
@@ -119,6 +118,11 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           </span>
         </div>
       </Link>
+
+      <WishlistButton
+        product={product}
+        className="absolute top-3 right-3 z-10"
+      />
 
       <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">

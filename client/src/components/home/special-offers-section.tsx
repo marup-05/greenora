@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import type { PaginatedResult, Product } from "@/lib/manager-types";
@@ -47,7 +48,7 @@ function SpecialOfferCard({
         delay: prefersReducedMotion ? 0 : Math.min(index * 0.05, 0.25),
         ease: EASE,
       }}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-md"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-md"
     >
       <Link
         href={`/products/${product._id}`}
@@ -75,6 +76,11 @@ function SpecialOfferCard({
           -{formatDiscount(product.discountPercent)} OFF
         </span>
       </Link>
+
+      <WishlistButton
+        product={product}
+        className="absolute top-3 right-3 z-10"
+      />
 
       <div className="flex flex-1 flex-col p-4 sm:p-5">
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground sm:text-base">

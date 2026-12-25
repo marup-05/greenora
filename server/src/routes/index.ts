@@ -13,6 +13,7 @@ import {
   managerOrdersRouter,
 } from "../modules/orders/order.routes.js";
 import { cartRouter } from "../modules/cart/cart.routes.js";
+import { wishlistRouter } from "../modules/wishlist/wishlist.routes.js";
 import {
   checkoutsRouter,
   paymentsRouter,
@@ -46,6 +47,7 @@ apiRouter.use("/admin/users", adminUsersRouter);
 apiRouter.use("/admin/transactions", adminTransactionsRouter);
 apiRouter.use("/orders", customerOrdersRouter);
 apiRouter.use("/cart", cartRouter);
+apiRouter.use("/wishlist", wishlistRouter);
 apiRouter.use("/checkouts", checkoutsRouter);
 apiRouter.use("/payments", paymentsRouter);
 apiRouter.use("/", authStatusRouter);

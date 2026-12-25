@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import {
+  Heart,
   LayoutDashboard,
   ShoppingBag,
   ShoppingCart,
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 const CUSTOMER_NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/cart", label: "My Cart", icon: ShoppingCart, exact: true },
+  { href: "/wishlist", label: "Wishlist", icon: Heart, exact: true },
   {
     href: "/dashboard/orders",
     label: "My Orders",

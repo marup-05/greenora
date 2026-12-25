@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useCart } from "@/components/cart/cart-provider";
+import { useWishlist } from "@/components/wishlist/wishlist-provider";
 import { Navbar, type NavbarUser } from "@/components/layout/navbar";
 import { authClient } from "@/lib/auth-client";
 import { normalizeUserRole } from "@/lib/redirect";
@@ -11,6 +12,7 @@ export function SiteNavbar() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const { totalItems } = useCart();
+  const { totalItems: wishlistCount } = useWishlist();
 
   const navbarUser: NavbarUser | null = session?.user
     ? {
@@ -36,5 +38,12 @@ export function SiteNavbar() {
     router.refresh();
   };
 
-  return <Navbar user={navbarUser} cartCount={totalItems} onLogout={handleLogout} />;
+  return (
+    <Navbar
+      user={navbarUser}
+      cartCount={totalItems}
+      wishlistCount={wishlistCount}
+      onLogout={handleLogout}
+    />
+  );
 }

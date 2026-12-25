@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   ImageOff,
   Loader2,
   MapPin,
@@ -15,15 +16,21 @@ import {
   Plus,
   RefreshCw,
   ShoppingCart,
+  Sparkles,
   Store as StoreIcon,
   Tag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart/cart-provider";
+import {
+  ProductCard,
+  ProductCardSkeleton,
+} from "@/components/shop/product-card";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { ApiError, apiRequest, getErrorMessage } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { formatCurrency } from "@/lib/format";
-import type { Product } from "@/lib/manager-types";
+import type { PaginatedResult, Product } from "@/lib/manager-types";
 import { cn } from "@/lib/utils";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -46,6 +53,23 @@ export function ProductDetails({ productId }: { productId: string }) {
   const [imageFailed, setImageFailed] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const [selectedQty, setSelectedQty] = useState(1);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [relatedLoadedKey, setRelatedLoadedKey] = useState<string | null>(null);
+
+  const currentProductId = product?._id ?? null;
+  const relatedCategoryId =
+    typeof product?.categoryId === "string"
+      ? product.categoryId
+      : product?.categoryId && typeof product.categoryId === "object"
+        ? (product.categoryId._id ?? null)
+        : null;
+  const relatedKey =
+    currentProductId && relatedCategoryId
+      ? `${currentProductId}:${relatedCategoryId}`
+      : null;
+  const relatedLoading =
+    Boolean(relatedKey) && relatedLoadedKey !== relatedKey;
+  const showRelated = relatedLoading || relatedProducts.length > 0;
 
   const inCartQuantity = product ? getItemQuantity(product._id) : 0;
   const remainingStock = product
@@ -112,6 +136,46 @@ export function ProductDetails({ productId }: { productId: string }) {
       controller.abort();
     };
   }, [productId, requestKey, session, sessionPending, router]);
+
+  // Load related products from the same category for the current product.
+  useEffect(() => {
+    if (!currentProductId || !relatedCategoryId) return;
+
+    const controller = new AbortController();
+    let active = true;
+    const expectedKey = `${currentProductId}:${relatedCategoryId}`;
+
+    apiRequest<PaginatedResult<Product>>(
+      `/products?categoryId=${encodeURIComponent(relatedCategoryId)}&limit=5&sort=newest`,
+      { signal: controller.signal },
+    )
+      .then((data) => {
+        if (!active) return;
+        const items = Array.isArray(data?.items) ? data.items : [];
+        setRelatedProducts(
+          items
+            .filter((item) => item._id !== currentProductId)
+            .slice(0, 4),
+        );
+        setRelatedLoadedKey(expectedKey);
+      })
+      .catch((requestError: unknown) => {
+        if (
+          requestError instanceof DOMException &&
+          requestError.name === "AbortError"
+        ) {
+          return;
+        }
+        if (!active) return;
+        setRelatedProducts([]);
+        setRelatedLoadedKey(expectedKey);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [currentProductId, relatedCategoryId]);
 
   if (sessionPending || !session?.user) {
     return (
@@ -379,6 +443,8 @@ export function ProductDetails({ productId }: { productId: string }) {
                         : "Add to Cart"}
                   </Button>
                 </motion.div>
+
+                <WishlistButton product={product} variant="button" />
               </div>
 
               {inCartQuantity > 0 ? (
@@ -442,6 +508,58 @@ export function ProductDetails({ productId }: { productId: string }) {
             </motion.div>
           </motion.article>
         )}
+
+        {!loading && !notFound && !error && product && showRelated ? (
+          <section aria-labelledby="related-products-heading" className="mt-10">
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  You May Also Like
+                </span>
+                <h2
+                  id="related-products-heading"
+                  className="mt-2.5 font-heading text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl"
+                >
+                  Related Products
+                </h2>
+              </div>
+              <Link
+                href={`/shop${
+                  relatedCategoryId
+                    ? `?categoryId=${encodeURIComponent(relatedCategoryId)}`
+                    : ""
+                }`}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start rounded-lg text-sm font-semibold text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
+              >
+                Browse More
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {relatedLoading ? (
+              <div
+                className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+                aria-busy="true"
+                aria-label="Loading related products"
+              >
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <ProductCardSkeleton key={index} />
+                ))}
+              </div>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {relatedProducts.map((relatedProduct, index) => (
+                  <ProductCard
+                    key={relatedProduct._id}
+                    product={relatedProduct}
+                    index={index}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
       </div>
     </main>
   );

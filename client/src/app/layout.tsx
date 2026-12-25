@@ -9,6 +9,7 @@ import {
   ThemeProvider,
   themeInitScript,
 } from "@/components/theme/theme-provider";
+import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -47,10 +48,12 @@ export default function RootLayout({
       <body className="min-h-screen bg-background text-foreground antialiased">
         <ThemeProvider>
           <CartProvider>
-            <SiteNavbar />
-            {children}
-            <SiteFooter />
-            <GroceryAssistantWidget />
+            <WishlistProvider>
+              <SiteNavbar />
+              {children}
+              <SiteFooter />
+              <GroceryAssistantWidget />
+            </WishlistProvider>
           </CartProvider>
           <Toaster position="top-right" richColors closeButton />
         </ThemeProvider>
